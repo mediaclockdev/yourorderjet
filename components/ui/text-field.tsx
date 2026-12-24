@@ -1,0 +1,72 @@
+import { type ComponentProps, useId } from "react";
+import { FieldError } from "./field-error";
+
+/** Pass as `pattern` to reject values that are only spaces. */
+export const NOT_BLANK = ".*\\S.*";
+
+export const fieldStyles = {
+  filled: {
+    label: "block text-sm/5 font-medium",
+    input: "mt-1.5 block h-11 w-full rounded-2xl border border-line bg-cream px-3.5 text-sm/[22px]",
+  },
+  outline: {
+    label: "block text-sm/[22px] font-medium",
+    input: "mt-1.5 w-full rounded-2xl border border-line px-3.5 py-2.5 text-base/6",
+  },
+  compact: {
+    label: "block text-xs/4 font-medium text-muted",
+    input:
+      "mt-1 block w-full rounded-xl border border-outline bg-white px-3 py-2 text-base/6 font-medium text-ink sm:text-sm/6",
+  },
+  box: {
+    label: "block text-xs/4 font-medium tracking-[0.2px]",
+    input:
+      "mt-1.5 block h-10 w-full rounded-2xl border border-line bg-white px-3 text-sm/[22px] font-medium tracking-normal",
+  },
+  pill: {
+    label: "block text-xs/4 font-medium tracking-[0.2px] text-muted",
+    input:
+      "mt-1.5 block h-11 w-full truncate rounded-full border border-line bg-white px-3.5 text-sm/[22px] font-normal tracking-normal text-ink",
+  },
+};
+
+/** A labelled input. `className` styles the wrapper; pass `error` ("" when valid) for an inline message. */
+export function TextField({
+  label,
+  variant = "filled",
+  error,
+  className,
+  inputClassName = "",
+  hideLabel = false,
+  ...props
+}: Omit<ComponentProps<"input">, "id"> & {
+  label: string;
+  variant?: keyof typeof fieldStyles;
+  error?: string;
+  inputClassName?: string;
+  hideLabel?: boolean;
+}) {
+  const id = useId();
+  const styles = fieldStyles[variant];
+  const hasErrorSlot = error !== undefined;
+
+  return (
+    <div className={className}>
+      <label htmlFor={id} className={hideLabel ? "sr-only" : styles.label}>
+        {label}
+      </label>
+      <input
+        id={id}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={hasErrorSlot ? `${id}-error` : undefined}
+        className={`${styles.input} ${inputClassName}`}
+        {...props}
+      />
+      {hasErrorSlot && (
+        <FieldError id={`${id}-error`} className="text-sm/5 not-empty:mt-1.5">
+          {error}
+        </FieldError>
+      )}
+    </div>
+  );
+}

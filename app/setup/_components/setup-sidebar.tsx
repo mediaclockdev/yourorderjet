@@ -9,8 +9,11 @@ import { basics, groups, services } from "./steps";
 
 export function SetupSidebar() {
   const segment = useSelectedLayoutSegment();
-  const inServices = services.items.some((step) => step.slug === segment);
-  const section = inServices ? services : basics;
+  const section = groups.find((group) => group.items.some((step) => step.slug === segment)) ?? basics;
+  const sectionIndex = groups.indexOf(section);
+  const inBasics = section === basics;
+  // From the third section on, the design folds finished sections away behind a tick.
+  const folds = sectionIndex > 1;
   const current = section.items.findIndex((step) => step.slug === segment);
   const progress = section.items[current].progress ?? 0;
   const isWebsite = segment === "website";
@@ -20,12 +23,12 @@ export function SetupSidebar() {
   // Toggles are remembered per route, so each screen starts with its own groups open.
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
 
-  const visibleGroups = (early ? groups : groups.slice(0, -1)).map((group) => {
+  const visibleGroups = (early || segment === "menu" ? groups : groups.slice(0, -1)).map((group, index) => {
     const key = `${segment}/${group.title}`;
     const open =
       toggled[key] ??
-      (group === basics || (group === services && (inServices || segment === "location")));
-    return { ...group, group, key, open };
+      (group === section || (group === basics && !folds) || (group === services && segment === "location"));
+    return { ...group, group, key, open, finished: index < sectionIndex };
   });
 
   return (
@@ -46,18 +49,23 @@ export function SetupSidebar() {
       </div>
 
       <nav aria-label="Setup steps" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 py-4">
-        {visibleGroups.map(({ title, items, group, key, open }, i) => {
+        {visibleGroups.map(({ title, items, group, key, open, finished }, i) => {
           const empty = items.length === 0;
-          const divided = i > 0 && visibleGroups[i - 1].open;
+          const previous = visibleGroups[i - 1];
+          const ticked = folds && finished;
+          const divided = previous?.open || (folds && previous?.finished);
+          const spacing = isWebsite
+            ? "mt-1 pt-2"
+            : ticked && !previous?.open
+              ? "mt-1 pt-2"
+              : inBasics
+                ? "pt-3"
+                : "mt-2 pt-3";
           const listId = `setup-group-${i}`;
           return (
             <div
               key={title}
-              className={
-                divided
-                  ? `border-t border-line/40 ${isWebsite ? "mt-1 pt-2" : "pt-3"} ${inServices ? "mt-2" : ""}`
-                  : ""
-              }
+              className={divided ? `border-t border-line/40 ${spacing}` : ""}
             >
               <button
                 type="button"
@@ -66,10 +74,16 @@ export function SetupSidebar() {
                 aria-controls={empty ? undefined : listId}
                 onClick={() => setToggled({ ...toggled, [key]: !open })}
                 className={`flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-sm/[22px] ${
-                  open ? `text-ink ${early ? "font-semibold" : "font-medium"}` : "font-medium text-muted"
+                  open || ticked ? `text-ink ${early ? "font-semibold" : "font-medium"}` : "font-medium text-muted"
                 }`}
               >
-                {title}
+                <span className="flex items-center gap-2">
+                  {ticked && <Icon name="check-circle" />}
+                  <span>
+                    {title}
+                    {ticked && <span className="sr-only"> (completed)</span>}
+                  </span>
+                </span>
                 <Icon name={open ? "chevron-down" : "chevron-right"} />
               </button>
               {!empty && (
@@ -81,11 +95,11 @@ export function SetupSidebar() {
                   {items.map((step, index) => {
                     if (step.hidden) return null;
                     const active = step.slug === segment;
-                    const done = group === section ? index < current : group === basics;
+                    const done = group === section ? index < current : finished;
                     // Within basics, the first two screens mark every step and the last two only the active one.
-                    const marked = group === basics && !inServices ? early : done;
+                    const marked = group === basics && inBasics ? early : done;
                     const muted =
-                      !active && (group === basics && !inServices ? !early && index >= 2 : !done);
+                      !active && (group === basics && inBasics ? !early && index >= 2 : !done);
                     return (
                       <StepItem
                         key={step.label}
@@ -106,7 +120,7 @@ export function SetupSidebar() {
       </nav>
 
       <SetupProgress
-        label={inServices ? "Services & Hours" : isWebsite ? basics.title : "Setup Completion"}
+        label={section.progressLabel ?? (isWebsite ? basics.title : "Setup Completion")}
         progress={progress}
       />
     </aside>

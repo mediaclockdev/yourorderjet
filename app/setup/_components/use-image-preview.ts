@@ -1,9 +1,10 @@
 import { type ChangeEvent, useState } from "react";
-import { useStepState } from "../../use-step-state";
 
-/** Previews a chosen image locally. Nothing is uploaded. */
-export function useImagePreview(key: string, allowed: RegExp, message: string) {
-  const [url, setUrl] = useStepState<string | undefined>(key, undefined);
+/**
+ * Previews a chosen image locally. Nothing is uploaded.
+ * ponytail: replaced previews stay in memory until a reload, because Undo may bring them back.
+ */
+export function useImagePreview(setUrl: (url: string) => void, allowed: RegExp, message: string) {
   const [error, setError] = useState("");
 
   async function onChange({ currentTarget: input }: ChangeEvent<HTMLInputElement>) {
@@ -18,8 +19,6 @@ export function useImagePreview(key: string, allowed: RegExp, message: string) {
       const image = document.createElement("img");
       image.src = next;
       await image.decode();
-      // Revoke on replace only: the preview must outlive this page when the user moves between steps.
-      if (url) URL.revokeObjectURL(url);
       setUrl(next);
       setError("");
     } catch {
@@ -28,5 +27,5 @@ export function useImagePreview(key: string, allowed: RegExp, message: string) {
     }
   }
 
-  return { url, error, onChange };
+  return { error, onChange };
 }

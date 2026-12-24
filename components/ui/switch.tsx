@@ -3,14 +3,16 @@ export function Switch({
   label,
   checked,
   onChange,
+  hideLabel = false,
 }: {
   label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
+  hideLabel?: boolean;
 }) {
   return (
     <label className="relative flex cursor-pointer items-center justify-between gap-4 text-sm/[22px] font-medium">
-      {label}
+      <span className={hideLabel ? "sr-only" : ""}>{label}</span>
       <input
         type="checkbox"
         role="switch"

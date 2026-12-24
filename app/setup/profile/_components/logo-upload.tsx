@@ -1,11 +1,13 @@
 import Image from "next/image";
 import { FieldError } from "@/components/ui/field-error";
 import { Icon } from "@/components/ui/icon";
-import { useImagePreview } from "./use-image-preview";
+import { useImagePreview } from "../../_components/use-image-preview";
+import { useStepState } from "../../use-step-state";
 
 export function LogoUpload() {
-  const { url, error, onChange } = useImagePreview(
-    "profile.logo",
+  const [url, setUrl] = useStepState<string | undefined>("profile.logo", undefined);
+  const { error, onChange } = useImagePreview(
+    setUrl,
     /^image\/(png|svg\+xml)$/,
     "Choose a PNG or SVG image for the logo.",
   );

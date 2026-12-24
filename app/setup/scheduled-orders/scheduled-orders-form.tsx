@@ -1,24 +1,24 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ServiceCard } from "../_components/service-card";
 import { ServiceQuestion } from "../_components/service-question";
 import { useStepState } from "../use-step-state";
 
 export default function ScheduledOrdersForm() {
+  const router = useRouter();
   const [allowed, setAllowed] = useStepState("scheduled.allowed", true);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [message, setMessage] = useState("");
 
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        setMessage("The next section, Payment methods & taxes, isn't available yet.");
+        router.push("/setup/taxation");
       }}
-      onChange={() => setMessage("")}
     >
-      <ServiceCard title="Scheduled orders" message={message} narrow>
+      <ServiceCard title="Scheduled orders" narrow>
         <div className="py-2">
           <ServiceQuestion
             question="Allow clients to request a specific fulfillment time:"

@@ -11,10 +11,18 @@ const steps = [
   { path: "/setup/on-premise", count: "4 / 6", link: "On premise", heading: "On premise", progress: 67 },
   { path: "/setup/opening-hours", count: "5 / 6", link: "Opening hours", heading: "When are you open?", progress: 83 },
   { path: "/setup/scheduled-orders", count: "6 / 6", link: "Scheduled orders", heading: "Scheduled orders", progress: 100 },
+  { path: "/setup/taxation", count: "1 / 2", link: "Taxation", heading: "Pricing & Taxes", progress: 50 },
+  { path: "/setup/menu", count: "1 / 2", link: "Menu setup", heading: "Menu", progress: 50 },
 ];
-const [PROFILE, LOCATION, WEBSITE, CUISINE, PICKUP, TABLES, PREMISE, HOURS, SCHEDULED] = steps.map((step) => step.path);
-// Screens whose sidebar starts with the services group open.
-const servicesOpen = [LOCATION, PICKUP, TABLES, PREMISE, HOURS, SCHEDULED];
+const [PROFILE, LOCATION, WEBSITE, CUISINE, PICKUP, TABLES, PREMISE, HOURS, SCHEDULED, TAXATION, MENU] = steps.map((step) => step.path);
+const MENU_ITEM = "/setup/menu/items";
+const groupTitles = ["Restaurant basics", "Services & opening hours", "Payment methods & taxes", "Menu Setup"];
+const groupOf = (step: number) => (step < 4 ? 0 : step < 9 ? 1 : step - 7);
+/** Whether a step's sidebar group starts open on a screen. */
+const startsOpen = (path: string, group: number) =>
+  group === 0 ? ![TAXATION, MENU].includes(path)
+  : group === 1 ? [LOCATION, PICKUP, TABLES, PREMISE, HOURS, SCHEDULED].includes(path)
+  : path === [TAXATION, MENU][group - 2];
 
 // Every test also fails on console errors, uncaught exceptions and failed (4xx/5xx) requests.
 const test = base.extend<{ cleanPage: void }>({
@@ -65,7 +73,13 @@ async function expectStep(page: Page, step: number) {
   await expect(page.getByRole("heading", { level: 1, name: steps[step].heading })).toBeVisible();
 }
 
+/** The name also says "(completed)" on the later sections. */
+const groupToggle = (page: Page, title: string) =>
+  stepsNav(page).getByRole("button", { name: new RegExp(`^${title}( \\(completed\\))?$`) });
+
 async function goToStep(page: Page, step: number) {
+  const toggle = groupToggle(page, groupTitles[groupOf(step)]);
+  if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
   await stepLink(page, step).click();
   await expectStep(page, step);
 }
@@ -170,10 +184,10 @@ test("the wizard runs from / to the last step", async ({ page }) => {
     await button(page, "Next").click();
   }
   await expectStep(page, 8);
-  await expect(status).toBeEmpty();
   await button(page, "Next").click();
-  await expect(status).toContainText(/isn't available yet/);
-  await expectStep(page, 8);
+  await expectStep(page, 9);
+  await button(page, "Save & Continue").click();
+  await expectStep(page, 10);
 });
 
 test("the wizard can be completed with the keyboard only", async ({ page }) => {
@@ -210,7 +224,13 @@ test("the wizard can be completed with the keyboard only", async ({ page }) => {
     await tabTo(page, button(page, "Next"));
     await page.keyboard.press("Enter");
   }
-  await expect(page.getByRole("status")).not.toBeEmpty();
+  await expectStep(page, 9);
+  await tabTo(page, button(page, "Save & Continue"));
+  await page.keyboard.press("Enter");
+  await expectStep(page, 10);
+  await tabTo(page, page.getByRole("link", { name: "Add Menu Item" }));
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(MENU_ITEM);
 });
 
 for (const [index, { path, progress, count }] of steps.entries()) {
@@ -223,11 +243,11 @@ for (const [index, { path, progress, count }] of steps.entries()) {
       await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", String(progress));
       await expect(page.getByText("First-Time Wizard")).toHaveCount(isWebsite ? 1 : 0);
       await expect(page.getByText("Storefront Preview")).toHaveCount(isWebsite ? 1 : 0);
-      await expect(stepsNav(page).getByText("Payments", { exact: true })).toHaveCount([PROFILE, LOCATION, PICKUP].includes(path) ? 1 : 0);
+      await expect(stepsNav(page).getByText("Payments", { exact: true })).toHaveCount([PROFILE, LOCATION, PICKUP, MENU].includes(path) ? 1 : 0);
 
       for (const i of steps.keys()) {
         const link = stepLink(page, i);
-        if (i >= 4 && !servicesOpen.includes(path)) {
+        if (!startsOpen(path, groupOf(i))) {
           await expect(link).toHaveCount(0);
           continue;
         }
@@ -250,15 +270,15 @@ for (const [index, { path, progress, count }] of steps.entries()) {
     test("sidebar groups expand and collapse", async ({ page }) => {
       await open(page, path);
       const groups = [
-        { title: "Restaurant basics", item: "1. Profile", expanded: true },
-        { title: "Services & opening hours", item: "Pickup", expanded: servicesOpen.includes(path) },
-        { title: "Payment methods & taxes", item: "Taxation", expanded: false },
+        { title: "Restaurant basics", item: "1. Profile", expanded: startsOpen(path, 0) },
+        { title: "Services & opening hours", item: "Pickup", expanded: startsOpen(path, 1) },
+        { title: "Payment methods & taxes", item: "Taxation", expanded: path === TAXATION },
         { title: "Taking orders", item: "Alert call", expanded: false },
-        { title: "Menu Setup", item: "Menu upload", expanded: false },
+        { title: "Menu Setup", item: "Menu upload", expanded: path === MENU },
         { title: "Publishing", item: "Facebook", expanded: false },
       ];
       for (const { title, item, expanded } of groups) {
-        const toggle = stepsNav(page).getByRole("button", { name: title, exact: true });
+        const toggle = groupToggle(page, title);
         const content = stepsNav(page).getByRole("listitem").filter({ hasText: item });
         for (const state of [expanded, !expanded, expanded]) {
           await expect(toggle).toHaveAttribute("aria-expanded", String(state));
@@ -767,7 +787,7 @@ test.describe("table reservation", () => {
 });
 
 test("every button shows the pointer cursor", async ({ page }) => {
-  for (const { path } of steps) {
+  for (const path of [...steps.map((step) => step.path), MENU_ITEM]) {
     await open(page, path);
     const cursors = await page
       .locator("button")
@@ -1027,5 +1047,170 @@ test("edits on every step survive moving around and are reset by a reload", asyn
     await expectAt(pin(page), defaultPin.x, defaultPin.y);
     await goToStep(page, 3);
     await expectCuisines(page, ["Pizza", "Burger", "Pasta"]);
+  });
+});
+
+test.describe("taxation", () => {
+  test.beforeEach(({ page }) => open(page, TAXATION));
+
+  test("a tax group can be edited, added as default, deleted and restored", async ({ page }) => {
+    const groups = page.getByRole("region", { name: "Tax Groups" });
+    await button(page, "Edit Beverage GST").click();
+    await expect(button(page, "Delete tax group")).toBeVisible();
+    await page.getByLabel("Tax rate:").fill("12.5");
+    await button(page, "Save").click();
+    await expect(groups.getByText("12.5%")).toBeVisible();
+    await expect(button(page, "Edit Beverage GST")).toBeFocused();
+
+    await button(page, "Add Tax Group").click();
+    await field(page, "Group name").fill("beverage gst");
+    await field(page, "Applies to").fill("Cakes");
+    await page.getByLabel("Tax rate:").fill("5");
+    await button(page, "Save").click();
+    await expect(groups.getByRole("alert")).toContainText("already exists");
+    await field(page, "Group name").fill("Bakery");
+    await clickLabel(page.getByRole("switch", { name: /default tax group/ }));
+    await button(page, "Save").click();
+    await expect(groups.getByRole("listitem").filter({ hasText: "Default" })).toContainText("Bakery");
+
+    await button(page, "Edit Bakery").click();
+    await expect(button(page, "Delete tax group")).toHaveCount(0);
+    await button(page, "Edit Beverage GST").click();
+    await button(page, "Delete tax group").click();
+    await expect(button(page, "Edit Beverage GST")).toHaveCount(0);
+    await button(page, "Undo").click();
+    await expect(button(page, "Edit Beverage GST")).toBeVisible();
+  });
+
+  test("Save & Continue saves an open tax group, and a wrong one blocks it", async ({ page }) => {
+    await button(page, "Edit Beverage GST").click();
+    await page.getByLabel("Tax rate:").fill("101");
+    await button(page, "Save & Continue").click();
+    await expectStep(page, 9);
+    await page.getByLabel("Tax rate:").fill("7");
+    await button(page, "Save & Continue").click();
+    await expectStep(page, 10);
+    await goToStep(page, 9);
+    await expect(page.getByText("7.0%")).toBeVisible();
+  });
+
+  test("only surcharges that are on are checked", async ({ page }) => {
+    const sunday = page.getByRole("spinbutton", { name: /Sunday/ });
+    await sunday.fill("");
+    await button(page, "Save & Continue").click();
+    await expectStep(page, 9);
+    await clickLabel(page.getByRole("switch", { name: "Sunday Surcharge" }));
+    await expect(sunday).toBeDisabled();
+    await button(page, "Save & Continue").click();
+    await expectStep(page, 10);
+  });
+});
+
+test.describe("menu item", () => {
+  const listed = (page: Page) => page.getByRole("main").getByRole("listitem");
+  const save = (page: Page) => button(page, "Save Item").click();
+
+  for (const width of [375, 320]) {
+    test(`fits a ${width}px screen with everything open`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 667 });
+      await open(page, MENU_ITEM);
+      await button(page, "Add or remove labels").click();
+      await button(page, "Add topping").click();
+      await button(page, "Add option").click();
+      await expectNoOverflow(page, width);
+    });
+  }
+
+  test("an item can be saved, edited, deleted and restored", async ({ page }) => {
+    await open(page, MENU_ITEM);
+    await field(page, "Price ($ AUD)").fill("20");
+    await page.getByLabel("Change photo").setInputFiles("public/cuisines/burger.jpg");
+    await expect(page.getByRole("img", { name: "Dish preview" })).toHaveAttribute("src", /^blob:/);
+    await save(page);
+    await expectStep(page, 10);
+    await expect(listed(page)).toContainText("Smoky BBQ Beef Burger");
+    await expect(listed(page)).toContainText("$20.00");
+
+    await page.getByRole("link", { name: "Add Menu Item" }).click();
+    await expect(field(page, "Item Name")).toHaveValue("");
+    await page.getByRole("link", { name: "Back to Menu" }).click();
+    await page.getByRole("link", { name: "Edit Smoky BBQ Beef Burger" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Edit Menu Item" })).toBeVisible();
+    await field(page, "Item Name").fill("House Burger");
+    await save(page);
+    await expect(listed(page)).toHaveCount(1);
+    await expect(listed(page)).toContainText("House Burger");
+
+    await button(page, "Delete House Burger").click();
+    await expect(listed(page)).toHaveCount(0);
+    await button(page, "Undo").click();
+    await expect(listed(page)).toHaveCount(1);
+  });
+
+  test("missing or wrong details block Save Item", async ({ page }) => {
+    await open(page, MENU_ITEM);
+    for (const [name, wrong] of [["Item Name", "  "], ["Price ($ AUD)", "abc"], ["Option 2 price", "1.234"]]) {
+      const input = field(page, name);
+      const before = await input.inputValue();
+      await input.fill(wrong);
+      await save(page);
+      await expect(page).toHaveURL(MENU_ITEM);
+      await expect(input).toHaveValue(wrong);
+      await input.fill(before);
+    }
+    await save(page);
+    await expectStep(page, 10);
+  });
+
+  test("toppings, options, groups and labels can be changed", async ({ page }) => {
+    await open(page, MENU_ITEM);
+    await button(page, "Remove Fried Egg").click();
+    await expect(button(page, "Remove Fried Egg")).toHaveCount(0);
+    await button(page, "Add topping").click();
+    await field(page, "Topping name").fill("crispy bacon");
+    await field(page, "Extra price").fill("3");
+    await page.keyboard.press("Enter");
+    await expect(page.getByText("crispy bacon is already in the list.")).toBeVisible();
+    await field(page, "Topping name").fill("Pickles");
+    // Saving also keeps a topping that is still being typed.
+    await button(page, "Add option").click();
+    await expect(field(page, "Option 4 name")).toBeFocused();
+    await page.keyboard.type("Large");
+    await field(page, "Option 4 price").fill("5");
+    await button(page, "Remove Double Cheese").click();
+    await page.getByRole("combobox", { name: "Link group" }).selectOption("Sauces & Dips");
+    await button(page, "Unlink Burger Extras & Toppings").click();
+    await button(page, "Add or remove labels").click();
+    await page.getByRole("checkbox", { name: "Egg" }).check();
+    await page.getByRole("checkbox", { name: "Halal" }).uncheck();
+    await save(page);
+    await page.getByRole("link", { name: /^Edit Smoky/ }).click();
+
+    await expect(page.getByText("Pickles", { exact: true })).toBeVisible();
+    await expect(page.getByText("+$3.00")).toBeVisible();
+    await expect(field(page, "Option 3 name")).toHaveValue("Large");
+    await expect(field(page, "Option 3 price")).toHaveValue("$5.00");
+    await expect(button(page, "Unlink Sauces & Dips")).toBeVisible();
+    await expect(button(page, "Unlink Burger Extras & Toppings")).toHaveCount(0);
+    await expect(page.getByRole("list", { name: "Dietary & Allergens" })).toHaveText("DairyGlutenEgg");
+  });
+
+  test("Discard clears the form and can be undone", async ({ page }) => {
+    await open(page, MENU_ITEM);
+    await button(page, "Discard").click();
+    await expect(field(page, "Item Name")).toHaveValue("");
+    await button(page, "Undo").click();
+    await expect(field(page, "Item Name")).toHaveValue("Smoky BBQ Beef Burger");
+  });
+
+  test("Add Category adds and selects a new category", async ({ page }) => {
+    await open(page, MENU_ITEM);
+    await button(page, "Add Category").click();
+    await field(page, "Category name").fill("drinks");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog").getByRole("alert")).toContainText("Drinks is already in the list.");
+    await field(page, "Category name").fill("Desserts");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("combobox", { name: "Category" })).toHaveValue("Desserts");
   });
 });

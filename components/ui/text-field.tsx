@@ -28,6 +28,10 @@ export const fieldStyles = {
     input:
       "mt-1.5 block h-11 w-full truncate rounded-full border border-line bg-white px-3.5 text-sm/[22px] font-normal tracking-normal text-ink",
   },
+  chip: {
+    label: "flex items-center gap-2 text-xs/4 font-medium tracking-[0.2px] text-muted",
+    input: "h-7 min-w-0 truncate rounded-full border border-line bg-white pr-8 pl-3",
+  },
 };
 
 /** A labelled input. `className` styles the wrapper; pass `error` ("" when valid) for an inline message. */

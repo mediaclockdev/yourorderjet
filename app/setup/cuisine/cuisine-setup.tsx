@@ -5,8 +5,8 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Eyebrow } from "@/components/ui/eyebrow";
+import { NameDialog } from "../_components/name-dialog";
 import { useStepState } from "../use-step-state";
-import { AddCuisineDialog } from "./_components/add-cuisine-dialog";
 import { CuisineOption } from "./_components/cuisine-option";
 import { cuisinesWithPhotos } from "./_components/cuisine-photo";
 import { SelectedCuisineCard } from "./_components/selected-cuisine-card";
@@ -136,10 +136,12 @@ export function CuisineSetup() {
         </div>
       </Card>
 
-      <AddCuisineDialog
+      <NameDialog
         dialogRef={dialogRef}
+        title="Add cuisine category"
+        label="Cuisine name"
         existing={all}
-        visible={catalogue}
+        hint={(name) => (catalogue.includes(name) ? "" : "Choose Show more to see it.")}
         onAdd={(name) => {
           setAdded([...added, name]);
           setChecked(name, true);

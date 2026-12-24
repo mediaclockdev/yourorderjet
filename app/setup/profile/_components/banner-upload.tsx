@@ -1,11 +1,13 @@
 import Image from "next/image";
 import { FieldError } from "@/components/ui/field-error";
 import { Icon } from "@/components/ui/icon";
-import { useImagePreview } from "./use-image-preview";
+import { useImagePreview } from "../../_components/use-image-preview";
+import { useStepState } from "../../use-step-state";
 
 export function BannerUpload() {
-  const { url, error, onChange } = useImagePreview(
-    "profile.banner",
+  const [url, setUrl] = useStepState<string | undefined>("profile.banner", undefined);
+  const { error, onChange } = useImagePreview(
+    setUrl,
     /^image\//,
     "Choose an image file for the banner.",
   );

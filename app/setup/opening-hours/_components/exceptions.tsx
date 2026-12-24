@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Icon } from "@/components/ui/icon";
+import { UndoStatus } from "@/components/ui/undo-status";
 import { useStepState } from "../../use-step-state";
 import { type Draft, emptyDraft, OTHER, sampleDays, sampleDraft, type SpecialDay } from "./special-day";
 import { SpecialDayForm } from "./special-day-form";
@@ -95,24 +96,15 @@ export function Exceptions() {
         />
       )}
 
-      <p role="status" className="flex items-center gap-2 text-sm/[22px] font-medium text-muted not-empty:mt-4">
-        {removed && (
-          <>
-            {removed.name} deleted.
-            <button
-              type="button"
-              onClick={() => {
-                add(removed);
-                setRemoved(null);
-                heading.current?.focus();
-              }}
-              className="text-brand underline underline-offset-2"
-            >
-              Undo
-            </button>
-          </>
-        )}
-      </p>
+      <UndoStatus
+        message={removed ? `${removed.name} deleted.` : undefined}
+        onUndo={() => {
+          if (!removed) return;
+          add(removed);
+          setRemoved(null);
+          heading.current?.focus();
+        }}
+      />
       {days.length > 0 && (
         <ul className="mt-4 space-y-3">
           {days.map((day) => (

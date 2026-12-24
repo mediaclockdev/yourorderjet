@@ -238,6 +238,8 @@ for (const [index, { path, progress, count }] of steps.entries()) {
         else await expect(link).not.toHaveAccessibleName(/completed/i);
       }
 
+      await expect(stepsNav(page).getByText("Delivery")).toHaveCount(0);
+
       const dead = ["Promotions and offers", "Reports", "More", "Settings", "Help and support"];
       if (isWebsite) dead.push("Storefront Preview");
       // Table reservation has its own Settings button inside main.

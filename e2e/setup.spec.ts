@@ -62,6 +62,16 @@ async function open(page: Page, path: string) {
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name, exact: true });
 const field = (page: Page, name: string | RegExp) => page.getByRole("textbox", { name });
+const profileDetails = {
+  "Restaurant Name": "Test Diner",
+  "Street Address": "9 Edited Road",
+  "Contact Phone": "0400 000 000",
+  "Support Email": "chef@test.example",
+};
+/** The profile starts empty and every field is required. */
+async function fillProfile(page: Page) {
+  for (const [name, value] of Object.entries(profileDetails)) await field(page, name).fill(value);
+}
 const stepsNav = (page: Page) => page.getByRole("navigation", { name: "Setup steps" });
 const stepLink = (page: Page, step: number) =>
   stepsNav(page).getByRole("link", { name: steps[step].link });
@@ -157,6 +167,7 @@ async function expectCuisines(page: Page, names: string[]) {
 test("the wizard runs from / to the last step", async ({ page }) => {
   await open(page, "/");
   await expectStep(page, 0);
+  await fillProfile(page);
   await button(page, "Save & Continue").click();
   await expectStep(page, 1);
   await page.getByRole("link", { name: "Next", exact: true }).click();
@@ -192,6 +203,10 @@ test("the wizard runs from / to the last step", async ({ page }) => {
 
 test("the wizard can be completed with the keyboard only", async ({ page }) => {
   await open(page, PROFILE);
+  for (const [name, value] of Object.entries(profileDetails)) {
+    await tabTo(page, field(page, name));
+    await page.keyboard.type(value);
+  }
   await tabTo(page, button(page, "Save & Continue"));
   await page.keyboard.press("Enter");
   await expectStep(page, 1);
@@ -375,11 +390,10 @@ for (const [index, { path, progress, count }] of steps.entries()) {
 test.describe("profile", () => {
   test.beforeEach(({ page }) => open(page, PROFILE));
 
-  test("fields have labels and defaults and are editable", async ({ page }) => {
-    await expect(field(page, "Restaurant Name")).toHaveValue("Your Order Jet");
-    await expect(field(page, "Support Email")).toHaveValue("hello@yourorderjet.order");
-    for (const name of ["Restaurant Name", "Street Address", "Contact Phone", "Support Email"]) {
-      await expect(field(page, name)).not.toHaveValue("");
+  test("fields have labels and placeholders and are editable", async ({ page }) => {
+    for (const name of Object.keys(profileDetails)) {
+      await expect(field(page, name)).toHaveValue("");
+      await expect(field(page, name)).toHaveAttribute("placeholder", /./);
       await field(page, name).fill("a@b.co");
       await expect(field(page, name)).toHaveValue("a@b.co");
     }
@@ -398,6 +412,7 @@ test.describe("profile", () => {
   ]) {
     test(`${name} "${value}" blocks Save & Continue`, async ({ page }) => {
       const input = field(page, name);
+      await fillProfile(page);
       const good = await input.inputValue();
       await input.fill(value);
       await button(page, "Save & Continue").click();
@@ -939,10 +954,7 @@ test("edits on every step survive moving around and are reset by a reload", asyn
   // Lost on any full page load, so it proves the moves below are client navigations.
   await page.evaluate(() => Object.assign(window, { sameDocument: true }));
 
-  await field(page, "Restaurant Name").fill("Test Diner");
-  await field(page, "Street Address").fill("9 Edited Road");
-  await field(page, "Contact Phone").fill("0400 000 000");
-  await field(page, "Support Email").fill("chef@test.example");
+  await fillProfile(page);
   await page.getByRole("combobox", { name: "Timezone" }).selectOption("Australia/Perth");
   await page.getByLabel("Upload new logo").setInputFiles("public/icons/logo-mark.svg");
   await page.getByLabel("Change Banner").setInputFiles("public/cuisines/pizza.jpg");
@@ -1037,8 +1049,8 @@ test("edits on every step survive moving around and are reset by a reload", asyn
     await expect(page.getByRole("radio", { name: "Yes" })).toBeChecked();
     await expect(field(page, /domain/i)).toHaveValue("yourorderjet.com.au");
     await goToStep(page, 0);
-    await expect(field(page, "Restaurant Name")).toHaveValue("Your Order Jet");
-    await expect(field(page, "Support Email")).toHaveValue("hello@yourorderjet.order");
+    await expect(field(page, "Restaurant Name")).toHaveValue("");
+    await expect(field(page, "Support Email")).toHaveValue("");
     await expect(images[0]).toHaveCount(0);
     await expect(images[1]).not.toHaveAttribute("src", /^blob:/);
     await goToStep(page, 1);

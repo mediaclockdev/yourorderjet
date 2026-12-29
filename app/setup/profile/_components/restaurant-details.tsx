@@ -14,11 +14,8 @@ const timezones = [
   "Australia/Perth",
 ];
 
-function DetailField({
-  initial,
-  ...props
-}: ComponentProps<typeof TextField> & { name: string; initial: string }) {
-  const [value, setValue] = useStepState(`profile.${props.name}`, initial);
+function DetailField(props: ComponentProps<typeof TextField> & { name: string }) {
+  const [value, setValue] = useStepState(`profile.${props.name}`, "");
   return (
     <TextField
       value={value}
@@ -41,13 +38,13 @@ export function RestaurantDetails() {
         label="Restaurant Name"
         name="name"
         autoComplete="organization"
-        initial="Your Order Jet"
+        placeholder="Your Order Jet"
       />
       <DetailField
         label="Street Address"
         name="address"
         autoComplete="street-address"
-        initial="248 Mercer Street, Suite 4B, Victoria"
+        placeholder="248 Mercer Street, Suite 4B, Victoria"
       />
       <div className="grid gap-4 lg:grid-cols-2">
         <DetailField
@@ -55,7 +52,7 @@ export function RestaurantDetails() {
           name="phone"
           type="tel"
           autoComplete="tel"
-          initial="+61 347 596 724"
+          placeholder="+61 347 596 724"
           inputClassName="font-mono"
         />
         <DetailField
@@ -63,7 +60,7 @@ export function RestaurantDetails() {
           name="email"
           type="email"
           autoComplete="email"
-          initial="hello@yourorderjet.order"
+          placeholder="hello@yourorderjet.order"
         />
         <SelectField
           label="Timezone"

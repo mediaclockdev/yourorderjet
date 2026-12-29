@@ -14,9 +14,6 @@ const timezones = [
   "Australia/Perth",
 ];
 
-/** 6 to 15 digits, so 13 12 34 and +61 numbers both pass, with spaces, brackets and dashes allowed. */
-const PHONE = "\\s*\\+?([\\s\\(\\)\\-]*[0-9]){6,15}\\s*";
-
 /** A required field whose error shows below it, on every wrong field at once, when the form is submitted. */
 function DetailField({
   formatError = "",
@@ -28,8 +25,23 @@ function DetailField({
     <TextField
       value={value}
       onChange={(event) => {
-        setValue(event.target.value);
+        const next = event.target.value;
+        if (props.type !== "tel") {
+          setValue(next);
+          setError("");
+          return;
+        }
+        const digits = next.replace(/\D/g, "");
+        // Refused rather than cut to 10, which would turn a pasted +61 number into a wrong one.
+        if (digits.length > 10) {
+          if (value.length < 10) setError(formatError);
+          return;
+        }
+        setValue(digits);
         setError("");
+      }}
+      onBlur={(event) => {
+        if (value.trim() && !event.currentTarget.validity.valid) setError(formatError);
       }}
       onInvalid={(event) => {
         // Replaces the browser's pop-up, and with it the move to the first wrong field.
@@ -40,6 +52,7 @@ function DetailField({
       }}
       error={error}
       required
+      marked
       pattern={NOT_BLANK}
       {...props}
     />
@@ -53,7 +66,9 @@ export function RestaurantDetails() {
     <Card className="flex flex-col gap-5 border-line/40 p-5 md:p-6">
       <div>
         <h2 className="text-base/6 font-semibold">Restaurant Details</h2>
-        <p className="mt-0.5 text-xs/4 font-medium tracking-[0.2px] text-muted">All fields are required.</p>
+        <p className="mt-0.5 text-xs/4 font-medium tracking-[0.2px] text-muted">
+          Fields marked <span className="text-brand">*</span> are required.
+        </p>
       </div>
       <DetailField
         label="Restaurant Name"
@@ -72,10 +87,11 @@ export function RestaurantDetails() {
           label="Contact Phone"
           name="phone"
           type="tel"
-          autoComplete="tel"
-          pattern={PHONE}
-          formatError="Enter a valid phone number, such as 0400 000 000."
-          placeholder="+61 347 596 724"
+          autoComplete="tel-national"
+          inputMode="numeric"
+          pattern="[0-9]{10}"
+          formatError="Enter a 10-digit phone number, such as 0400000000."
+          placeholder="0400000000"
           inputClassName="font-mono"
         />
         <DetailField

@@ -2,27 +2,28 @@ import { readFile } from "node:fs/promises";
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
 
 const steps = [
-  { path: "/setup/profile", count: "1 / 4", link: "1. Profile", heading: "Restaurant Profile", progress: 12 },
+  { path: "/setup/profile", count: "1 / 4", link: "1. Profile", heading: "Restaurant Profile", progress: 25 },
   { path: "/setup/location", count: "2 / 4", link: "2. Location", heading: /exact location/, progress: 50 },
-  { path: "/setup/website", count: "3 / 4", link: "3. Restaurant website", heading: "Restaurant website", progress: 60 },
-  { path: "/setup/cuisine", count: "4 / 4", link: "4. Cuisine setup", heading: "Restaurant cuisine", progress: 33 },
+  { path: "/setup/website", count: "3 / 4", link: "3. Restaurant website", heading: "Restaurant website", progress: 75 },
+  { path: "/setup/cuisine", count: "4 / 4", link: "4. Cuisine setup", heading: "Restaurant cuisine", progress: 100 },
   { path: "/setup/pickup", count: "1 / 5", link: "Pickup", heading: /offer pickup/, progress: 20 },
   { path: "/setup/table-reservation", count: "2 / 5", link: "Table reservation", heading: "Table reservation", progress: 40 },
   { path: "/setup/on-premise", count: "3 / 5", link: "On premise", heading: "On premise", progress: 60 },
   { path: "/setup/opening-hours", count: "4 / 5", link: "Opening hours", heading: "When are you open?", progress: 80 },
   { path: "/setup/scheduled-orders", count: "5 / 5", link: "Scheduled orders", heading: "Scheduled orders", progress: 100 },
   { path: "/setup/taxation", count: "1 / 2", link: "Taxation", heading: "Pricing & Taxes", progress: 50 },
+  { path: "/setup/payment-methods", count: "2 / 2", link: "Payment methods", heading: "Payment Methods", progress: 100 },
   { path: "/setup/menu", count: "1 / 2", link: "Menu setup", heading: "Menu", progress: 50 },
 ];
-const [PROFILE, LOCATION, WEBSITE, CUISINE, PICKUP, TABLES, PREMISE, HOURS, SCHEDULED, TAXATION, MENU] = steps.map((step) => step.path);
+const [PROFILE, LOCATION, WEBSITE, CUISINE, PICKUP, TABLES, PREMISE, HOURS, SCHEDULED, TAXATION, PAYMENT, MENU] = steps.map((step) => step.path);
 const MENU_ITEM = "/setup/menu/items";
 const groupTitles = ["Restaurant basics", "Services & opening hours", "Payment methods & taxes", "Menu Setup"];
-const groupOf = (step: number) => (step < 4 ? 0 : step < 9 ? 1 : step - 7);
+const groupOf = (step: number) => (step < 4 ? 0 : step < 9 ? 1 : step < 11 ? 2 : 3);
 /** Whether a step's sidebar group starts open on a screen. */
 const startsOpen = (path: string, group: number) =>
-  group === 0 ? ![TAXATION, MENU].includes(path)
+  group === 0 ? ![TAXATION, PAYMENT, MENU].includes(path)
   : group === 1 ? [LOCATION, PICKUP, TABLES, PREMISE, HOURS, SCHEDULED].includes(path)
-  : path === [TAXATION, MENU][group - 2];
+  : [[TAXATION, PAYMENT], [MENU]][group - 2].includes(path);
 
 // Every test also fails on console errors, uncaught exceptions and failed (4xx/5xx) requests.
 const test = base.extend<{ cleanPage: void }>({
@@ -65,7 +66,7 @@ const field = (page: Page, name: string | RegExp) => page.getByRole("textbox", {
 const profileDetails = {
   "Restaurant Name": "Test Diner",
   "Street Address": "9 Edited Road",
-  "Contact Phone": "0400 000 000",
+  "Contact Phone": "0400000000",
   "Support Email": "chef@test.example",
 };
 /** The profile starts empty and every field is required. */
@@ -196,9 +197,11 @@ test("the wizard runs from / to the last step", async ({ page }) => {
   }
   await expectStep(page, 8);
   await button(page, "Next").click();
-  await expectStep(page, 9);
-  await button(page, "Save & Continue").click();
-  await expectStep(page, 10);
+  for (const step of [9, 10]) {
+    await expectStep(page, step);
+    await button(page, "Save & Continue").click();
+  }
+  await expectStep(page, 11);
 });
 
 test("the wizard can be completed with the keyboard only", async ({ page }) => {
@@ -239,10 +242,12 @@ test("the wizard can be completed with the keyboard only", async ({ page }) => {
     await tabTo(page, button(page, "Next"));
     await page.keyboard.press("Enter");
   }
-  await expectStep(page, 9);
-  await tabTo(page, button(page, "Save & Continue"));
-  await page.keyboard.press("Enter");
-  await expectStep(page, 10);
+  for (const step of [9, 10]) {
+    await expectStep(page, step);
+    await tabTo(page, button(page, "Save & Continue"));
+    await page.keyboard.press("Enter");
+  }
+  await expectStep(page, 11);
   await tabTo(page, page.getByRole("link", { name: "Add Menu Item" }));
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(MENU_ITEM);
@@ -256,9 +261,9 @@ for (const [index, { path, progress, count }] of steps.entries()) {
       await expect(page.getByText(count, { exact: true })).toBeVisible();
       await expect(page.getByText(`${progress}%`, { exact: true })).toBeVisible();
       await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", String(progress));
-      await expect(page.getByText("First-Time Wizard")).toHaveCount(isWebsite ? 1 : 0);
+      await expect(page.getByText("First-Time Wizard")).toHaveCount(isWebsite || path === PAYMENT ? 1 : 0);
       await expect(page.getByText("Storefront Preview")).toHaveCount(isWebsite ? 1 : 0);
-      await expect(stepsNav(page).getByText("Payments", { exact: true })).toHaveCount([PROFILE, LOCATION, PICKUP, MENU].includes(path) ? 1 : 0);
+      await expect(stepsNav(page).getByText("Payments", { exact: true })).toHaveCount([PROFILE, LOCATION, PICKUP, PAYMENT, MENU].includes(path) ? 1 : 0);
 
       for (const i of steps.keys()) {
         const link = stepLink(page, i);
@@ -287,7 +292,7 @@ for (const [index, { path, progress, count }] of steps.entries()) {
       const groups = [
         { title: "Restaurant basics", item: "1. Profile", expanded: startsOpen(path, 0) },
         { title: "Services & opening hours", item: "Pickup", expanded: startsOpen(path, 1) },
-        { title: "Payment methods & taxes", item: "Taxation", expanded: path === TAXATION },
+        { title: "Payment methods & taxes", item: "Taxation", expanded: startsOpen(path, 2) },
         { title: "Taking orders", item: "Alert call", expanded: false },
         { title: "Menu Setup", item: "Menu upload", expanded: path === MENU },
         { title: "Publishing", item: "Facebook", expanded: false },
@@ -394,8 +399,9 @@ test.describe("profile", () => {
     for (const name of Object.keys(profileDetails)) {
       await expect(field(page, name)).toHaveValue("");
       await expect(field(page, name)).toHaveAttribute("placeholder", /./);
-      await field(page, name).fill("a@b.co");
-      await expect(field(page, name)).toHaveValue("a@b.co");
+      const value = name === "Contact Phone" ? "0400000000" : "a@b.co";
+      await field(page, name).fill(value);
+      await expect(field(page, name)).toHaveValue(value);
     }
     const timezone = page.getByRole("combobox", { name: "Timezone" });
     await timezone.selectOption("Australia/Perth");
@@ -407,7 +413,6 @@ test.describe("profile", () => {
     ["Restaurant Name", "   "],
     ["Street Address", ""],
     ["Contact Phone", ""],
-    ["Contact Phone", "abc"],
     ["Contact Phone", "12345"],
     ["Support Email", ""],
     ["Support Email", "not-an-email"],
@@ -437,12 +442,28 @@ test.describe("profile", () => {
     await expect(field(page, "Restaurant Name")).toBeFocused();
   });
 
-  test("usual ways of writing a phone number are accepted", async ({ page }) => {
+  test("the phone takes only 10 digits", async ({ page }) => {
     const phone = field(page, "Contact Phone");
-    for (const number of ["+61 3 9000 0000", "(03) 9000-0000", "0400000000", "13 12 34", "+61 (0)400 000 000"]) {
-      await phone.fill(number);
-      expect(await phone.evaluate((element: HTMLInputElement) => element.validity.valid), number).toBe(true);
-    }
+    await phone.pressSequentially("+(04a) 00-0");
+    await expect(phone).toHaveValue("04000");
+    await phone.blur();
+    await expect(phone).toHaveAccessibleDescription(/10-digit/);
+    await phone.fill("+61 400 000 000");
+    await expect(phone).toHaveValue("04000");
+    await expect(phone).toHaveAccessibleDescription(/10-digit/);
+    await phone.fill("");
+    await phone.pressSequentially("04123456789");
+    await expect(phone).toHaveValue("0412345678");
+    await phone.blur();
+    await expect(phone).toHaveAccessibleDescription("");
+  });
+
+  test("a wrong email is reported on leaving the field", async ({ page }) => {
+    const email = field(page, "Support Email");
+    await email.fill("chef@");
+    await expect(email).toHaveAccessibleDescription("");
+    await email.blur();
+    await expect(email).toHaveAccessibleDescription(/valid email/);
   });
 
   for (const { upload, change, preview, other, file } of [
@@ -987,7 +1008,7 @@ test("edits on every step survive moving around and are reset by a reload", asyn
   const expectProfile = async () => {
     await expect(field(page, "Restaurant Name")).toHaveValue("Test Diner");
     await expect(field(page, "Street Address")).toHaveValue("9 Edited Road");
-    await expect(field(page, "Contact Phone")).toHaveValue("0400 000 000");
+    await expect(field(page, "Contact Phone")).toHaveValue("0400000000");
     await expect(field(page, "Support Email")).toHaveValue("chef@test.example");
     await expect(page.getByRole("combobox", { name: "Timezone" })).toHaveValue("Australia/Perth");
     for (const image of images) {
@@ -1136,6 +1157,46 @@ test.describe("taxation", () => {
     await button(page, "Save & Continue").click();
     await expectStep(page, 10);
   });
+
+  test("the default tax rate shows on Payment methods", async ({ page }) => {
+    await button(page, "Edit Standard Food GST").click();
+    await page.getByLabel("Tax rate:").fill("12.5");
+    await button(page, "Save").click();
+    await button(page, "Save & Continue").click();
+    await expectStep(page, 10);
+    await expect(page.getByText(/Taxes \(12\.5% GST\)/)).toBeVisible();
+  });
+});
+
+test.describe("payment methods", () => {
+  test.beforeEach(({ page }) => open(page, PAYMENT));
+
+  test("cash needs an order type and a valid maximum only while it is on", async ({ page }) => {
+    const pickup = page.getByRole("checkbox", { name: /Pickup/ });
+    const maximum = field(page, "Maximum Order Amount for Cash");
+    await clickLabel(pickup);
+    await button(page, "Save & Continue").click();
+    await expect(page.getByText(/at least one order type/)).toBeVisible();
+    await expect(pickup).toBeFocused();
+    await clickLabel(page.getByRole("checkbox", { name: /Dine-In/ }));
+    await expect(page.getByText(/at least one order type/)).toHaveCount(0);
+
+    await maximum.fill("lots");
+    await button(page, "Save & Continue").click();
+    await expect(maximum).toBeFocused();
+    await expectStep(page, 10);
+    await clickLabel(page.getByRole("switch", { name: "Allow Cash Payments" }));
+    await expect(maximum).toHaveCount(0);
+    await button(page, "Save & Continue").click();
+    await expectStep(page, 11);
+  });
+
+  test("Connect with Stripe does not pretend to connect", async ({ page }) => {
+    await button(page, "Connect with Stripe").click();
+    await expect(page.getByText(/has not been connected/)).toBeVisible();
+    await expect(page.getByText("Not Connected", { exact: true })).toBeVisible();
+    await expectStep(page, 10);
+  });
 });
 
 test.describe("menu item", () => {
@@ -1159,7 +1220,7 @@ test.describe("menu item", () => {
     await page.getByLabel("Change photo").setInputFiles("public/cuisines/burger.jpg");
     await expect(page.getByRole("img", { name: "Dish preview" })).toHaveAttribute("src", /^blob:/);
     await save(page);
-    await expectStep(page, 10);
+    await expectStep(page, 11);
     await expect(listed(page)).toContainText("Smoky BBQ Beef Burger");
     await expect(listed(page)).toContainText("$20.00");
 
@@ -1191,7 +1252,7 @@ test.describe("menu item", () => {
       await input.fill(before);
     }
     await save(page);
-    await expectStep(page, 10);
+    await expectStep(page, 11);
   });
 
   test("toppings, options, groups and labels can be changed", async ({ page }) => {

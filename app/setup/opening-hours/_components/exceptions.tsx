@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Icon } from "@/components/ui/icon";
+import { UndoStatus } from "@/components/ui/undo-status";
 import { useStepState } from "../../use-step-state";
 import { type Draft, emptyDraft, OTHER, sampleDays, sampleDraft, type SpecialDay } from "./special-day";
 import { SpecialDayForm } from "./special-day-form";
@@ -55,12 +56,12 @@ export function Exceptions() {
             <Icon name="info" height={16} />
           </button>
         </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm/[22px] font-medium">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 text-sm/[22px] font-medium">
           <button
             ref={addButton}
             type="button"
             onClick={() => openForm(draft ?? emptyDraft)}
-            className="flex items-center gap-1.5 text-brand hover:underline"
+            className="tap flex items-center gap-1.5 text-brand hover:underline"
           >
             <Icon name="add-circle" height={16} />
             Add special day / holiday
@@ -69,7 +70,7 @@ export function Exceptions() {
           <button
             type="button"
             onClick={pauseServices}
-            className="flex items-center gap-1.5 text-muted hover:underline"
+            className="tap flex items-center gap-1.5 text-muted hover:underline"
           >
             <Icon name="pause" height={16} />
             Pause services
@@ -95,24 +96,15 @@ export function Exceptions() {
         />
       )}
 
-      <p role="status" className="flex items-center gap-2 text-sm/[22px] font-medium text-muted not-empty:mt-4">
-        {removed && (
-          <>
-            {removed.name} deleted.
-            <button
-              type="button"
-              onClick={() => {
-                add(removed);
-                setRemoved(null);
-                heading.current?.focus();
-              }}
-              className="text-brand underline underline-offset-2"
-            >
-              Undo
-            </button>
-          </>
-        )}
-      </p>
+      <UndoStatus
+        message={removed ? `${removed.name} deleted.` : undefined}
+        onUndo={() => {
+          if (!removed) return;
+          add(removed);
+          setRemoved(null);
+          heading.current?.focus();
+        }}
+      />
       {days.length > 0 && (
         <ul className="mt-4 space-y-3">
           {days.map((day) => (

@@ -7,13 +7,13 @@ const time = {
   variant: "box",
   hideLabel: true,
   required: true,
-  inputClassName: "mt-0! font-mono [&::-webkit-calendar-picker-indicator]:hidden",
-  className: "min-w-0 flex-1 sm:w-[123px] sm:flex-none",
+  inputClassName: "mt-0! font-mono max-sm:px-2! [&::-webkit-calendar-picker-indicator]:hidden",
+  className: "min-w-28 flex-1 sm:w-[123px] sm:flex-none",
 } as const;
 
 export function TimeRange({ value, onChange }: { value: Hours; onChange: (value: Hours) => void }) {
   return (
-    <div className="flex items-center gap-2 max-sm:w-full">
+    <div className="flex items-center gap-2 max-sm:w-full max-sm:flex-wrap">
       <TextField
         {...time}
         label="Opens at"

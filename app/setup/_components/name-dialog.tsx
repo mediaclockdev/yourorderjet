@@ -1,20 +1,26 @@
-import { type FormEvent, type RefObject, useLayoutEffect, useState } from "react";
+import { type FormEvent, type RefObject, useId, useLayoutEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
 
-/** Open it with `dialogRef.current.showModal()`. */
-export function AddCuisineDialog({
+/** Asks for a new, unique name. Open it with `dialogRef.current.showModal()`. */
+export function NameDialog({
   dialogRef,
+  title,
+  label,
   existing,
-  visible,
+  hint,
   onAdd,
 }: {
   dialogRef: RefObject<HTMLDialogElement | null>;
+  title: string;
+  label: string;
   existing: string[];
-  visible: string[];
+  /** Extra help when the name is already taken. */
+  hint?: (name: string) => string;
   onAdd: (name: string) => void;
 }) {
   const [error, setError] = useState("");
+  const titleId = useId();
 
   // Next.js keeps this page mounted but hidden after navigation, so close the modal on the way out.
   useLayoutEffect(() => {
@@ -29,8 +35,8 @@ export function AddCuisineDialog({
     if (!name || match) {
       setError(
         !match
-          ? "Enter a cuisine name."
-          : `${match} is already in the list.${visible.includes(match) ? "" : " Choose Show more to see it."}`,
+          ? `Enter a ${label.toLowerCase()}.`
+          : `${match} is already in the list. ${hint?.(match) ?? ""}`.trim(),
       );
       event.currentTarget.querySelector("input")?.focus();
       return;
@@ -42,7 +48,7 @@ export function AddCuisineDialog({
   return (
     <dialog
       ref={dialogRef}
-      aria-labelledby="cuisine-dialog-title"
+      aria-labelledby={titleId}
       className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-line/60 p-6 text-ink backdrop:bg-ink/40"
       onClose={(event) => {
         event.currentTarget.querySelector("form")?.reset();
@@ -50,11 +56,11 @@ export function AddCuisineDialog({
       }}
     >
       <form onSubmit={submit}>
-        <h2 id="cuisine-dialog-title" className="font-display text-xl/7 font-bold">
-          Add cuisine category
+        <h2 id={titleId} className="font-display text-xl/7 font-bold">
+          {title}
         </h2>
         <TextField
-          label="Cuisine name"
+          label={label}
           variant="outline"
           name="name"
           required

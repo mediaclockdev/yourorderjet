@@ -7,7 +7,7 @@ export const NOT_BLANK = ".*\\S.*";
 export const fieldStyles = {
   filled: {
     label: "block text-sm/5 font-medium",
-    input: "mt-1.5 block h-11 w-full rounded-2xl border border-line bg-cream px-3.5 text-sm/[22px]",
+    input: "mt-1.5 block h-11 w-full rounded-2xl border border-line bg-cream px-3.5 text-sm/[22px] placeholder:text-muted/75",
   },
   outline: {
     label: "block text-sm/[22px] font-medium",
@@ -27,6 +27,10 @@ export const fieldStyles = {
     label: "block text-xs/4 font-medium tracking-[0.2px] text-muted",
     input:
       "mt-1.5 block h-11 w-full truncate rounded-full border border-line bg-white px-3.5 text-sm/[22px] font-normal tracking-normal text-ink",
+  },
+  chip: {
+    label: "flex items-center gap-2 text-xs/4 font-medium tracking-[0.2px] text-muted",
+    input: "h-7 min-w-0 truncate rounded-full border border-line bg-white pr-8 pl-3",
   },
 };
 

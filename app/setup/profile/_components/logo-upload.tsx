@@ -1,13 +1,15 @@
 import Image from "next/image";
 import { FieldError } from "@/components/ui/field-error";
 import { Icon } from "@/components/ui/icon";
-import { useImagePreview } from "./use-image-preview";
+import { useImagePreview } from "../../_components/use-image-preview";
+import { useStepState } from "../../use-step-state";
 
 export function LogoUpload() {
-  const { url, error, onChange } = useImagePreview(
-    "profile.logo",
-    /^image\/(png|svg\+xml)$/,
-    "Choose a PNG or SVG image for the logo.",
+  const [url, setUrl] = useStepState<string | undefined>("profile.logo", undefined);
+  const { error, onChange } = useImagePreview(
+    setUrl,
+    /^image\/(png|jpeg|webp|svg\+xml)$/,
+    "Choose a PNG, JPG, WebP or SVG image for the logo.",
   );
 
   return (
@@ -24,12 +26,12 @@ export function LogoUpload() {
             <Icon name="logo-mark" width={26} height={36} />
           )}
         </div>
-        <div className="max-w-[105px] text-xs/4 tracking-[0.2px]">
+        <div className="md:max-w-[105px] text-xs/4 tracking-[0.2px]">
           <h3 className="text-sm/[22px] font-semibold tracking-normal">Brand Mark</h3>
-          <p className="font-medium text-muted">PNG or SVG · 512×512</p>
+          <p className="font-medium text-muted">PNG, JPG or SVG · 512×512</p>
           <label className="relative mt-[13px] mb-[3px] block cursor-pointer rounded-sm font-semibold whitespace-nowrap text-brand outline-offset-2 outline-brand hover:underline has-focus-visible:outline-2">
-            Upload new logo
-            <input type="file" accept="image/png,image/svg+xml" onChange={onChange} className="sr-only" />
+            {url ? "Change logo" : "Upload new logo"}
+            <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={onChange} className="sr-only" />
           </label>
         </div>
       </div>

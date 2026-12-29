@@ -2,6 +2,8 @@ import type { ComponentProps } from "react";
 import { Icon } from "./icon";
 import { fieldStyles } from "./text-field";
 
+const arrowOffset: Partial<Record<keyof typeof fieldStyles, string>> = { box: "bottom-2", chip: "bottom-0.5" };
+
 /** A labelled native select. `className` styles the wrapper. */
 export function SelectField({
   label,
@@ -35,7 +37,12 @@ export function SelectField({
           <option key={option}>{option}</option>
         ))}
       </select>
-      {arrow && <Icon name="chevron-down" className={`pointer-events-none absolute right-3 ${variant === "box" ? "bottom-2" : "bottom-2.5"}`} />}
+      {arrow && (
+        <Icon
+          name="chevron-down"
+          className={`pointer-events-none absolute right-3 ${arrowOffset[variant] ?? "bottom-2.5"}`}
+        />
+      )}
     </label>
   );
 }

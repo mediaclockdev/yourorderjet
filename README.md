@@ -1,6 +1,6 @@
 # Your Order Jet
 
-Admin portal screens for setting up a restaurant: profile, location, website, cuisine, pickup, table reservation, on-premise ordering, opening hours and scheduled orders. Built with Next.js and Tailwind CSS.
+Admin portal screens for setting up a restaurant: profile, location, website, cuisine, pickup, table reservation, on-premise ordering, opening hours, scheduled orders, pricing & taxes and the menu. Built with Next.js and Tailwind CSS.
 
 There is no backend. State is kept in memory only and is lost on reload.
 

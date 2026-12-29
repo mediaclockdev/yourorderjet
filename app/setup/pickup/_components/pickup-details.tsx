@@ -18,10 +18,7 @@ export function PickupDetails({
 }) {
   const [address] = useRestaurantAddress();
   const [prepTime, setPrepTime] = useStepState("pickup.prepTime", "15 – 20 mins");
-  const [instructions, setInstructions] = useStepState(
-    "pickup.instructions",
-    "Express pickup shelf near Mercer St entrance. Show your order number at the counter.",
-  );
+  const [instructions, setInstructions] = useStepState("pickup.instructions", "");
 
   return (
     <Card variant="compact" aria-labelledby="pickup-location" className="mt-8 overflow-hidden border-line/50">
@@ -51,9 +48,11 @@ export function PickupDetails({
           name="instructions"
           autoComplete="off"
           maxLength={200}
+          placeholder="Express pickup shelf near Mercer St entrance. Show your order number at the counter."
           value={instructions}
           onChange={(event) => setInstructions(event.target.value)}
           className="min-w-0 lg:col-span-2"
+          inputClassName="placeholder:text-muted/75"
         />
       </div>
     </Card>

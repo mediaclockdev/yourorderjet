@@ -32,6 +32,26 @@
   }
 }
 
+/* iOS zooms the page when a focused field's text is under 16px. Unlayered, so it beats text-* utilities. */
+@media (width < 40rem) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/** Grows a small text or icon button's touch area without moving anything around it. */
+@utility tap {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+  }
+}
+
 @utility btn-primary {
   display: inline-flex;
   flex-shrink: 0;

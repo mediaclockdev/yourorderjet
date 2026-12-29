@@ -5,8 +5,8 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Eyebrow } from "@/components/ui/eyebrow";
+import { NameDialog } from "../_components/name-dialog";
 import { useStepState } from "../use-step-state";
-import { AddCuisineDialog } from "./_components/add-cuisine-dialog";
 import { CuisineOption } from "./_components/cuisine-option";
 import { cuisinesWithPhotos } from "./_components/cuisine-photo";
 import { SelectedCuisineCard } from "./_components/selected-cuisine-card";
@@ -37,7 +37,7 @@ export function CuisineSetup() {
         <div className="border-b border-line/40 px-4 py-5 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
             <div>
-              <Eyebrow>Restaurant basics · Step 3 of 4</Eyebrow>
+              <Eyebrow>Restaurant basics · Step 4 of 4</Eyebrow>
               <h1 className="relative top-px mt-0.5 font-display text-[26px]/8 font-bold">Restaurant cuisine</h1>
             </div>
             <div className="flex flex-wrap gap-2.5">
@@ -126,7 +126,7 @@ export function CuisineSetup() {
                 type="button"
                 aria-expanded={expanded}
                 aria-controls="cuisine-options"
-                className="text-sm/5 font-medium tracking-[0.1px] text-leaf hover:underline"
+                className="tap text-sm/5 font-medium tracking-[0.1px] text-leaf hover:underline"
                 onClick={() => setExpanded(!expanded)}
               >
                 {expanded ? "Show less" : "Show more"}
@@ -136,10 +136,12 @@ export function CuisineSetup() {
         </div>
       </Card>
 
-      <AddCuisineDialog
+      <NameDialog
         dialogRef={dialogRef}
+        title="Add cuisine category"
+        label="Cuisine name"
         existing={all}
-        visible={catalogue}
+        hint={(name) => (catalogue.includes(name) ? "" : "Choose Show more to see it.")}
         onAdd={(name) => {
           setAdded([...added, name]);
           setChecked(name, true);

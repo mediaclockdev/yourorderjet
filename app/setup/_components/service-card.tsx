@@ -6,13 +6,11 @@ import { Eyebrow } from "@/components/ui/eyebrow";
 /** The card used by the services screens. Without `onNext`, Next submits the form around the card. */
 export function ServiceCard({
   title,
-  message = "",
   onNext,
   narrow = false,
   children,
 }: {
   title: string;
-  message?: string;
   onNext?: () => void;
   narrow?: boolean;
   children: ReactNode;
@@ -30,9 +28,6 @@ export function ServiceCard({
               Next
             </Button>
           </div>
-          <p role="status" className="text-sm/5 font-medium text-muted not-empty:mt-3 sm:text-right">
-            {message}
-          </p>
         </div>
         <div className="px-4 py-6 sm:px-6">{children}</div>
       </Card>

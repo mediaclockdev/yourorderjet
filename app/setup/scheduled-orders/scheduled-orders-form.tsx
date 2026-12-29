@@ -34,7 +34,7 @@ export default function ScheduledOrdersForm() {
             aria-expanded={helpOpen}
             aria-controls="scheduling-help"
             onClick={() => setHelpOpen(!helpOpen)}
-            className="text-left text-sm/[22px] font-medium underline underline-offset-2"
+            className="tap text-left text-sm/[22px] font-medium underline underline-offset-2"
           >
             How this works outside opening hours
           </button>

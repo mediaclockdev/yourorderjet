@@ -56,12 +56,12 @@ export function Exceptions() {
             <Icon name="info" height={16} />
           </button>
         </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm/[22px] font-medium">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 text-sm/[22px] font-medium">
           <button
             ref={addButton}
             type="button"
             onClick={() => openForm(draft ?? emptyDraft)}
-            className="flex items-center gap-1.5 text-brand hover:underline"
+            className="tap flex items-center gap-1.5 text-brand hover:underline"
           >
             <Icon name="add-circle" height={16} />
             Add special day / holiday
@@ -70,7 +70,7 @@ export function Exceptions() {
           <button
             type="button"
             onClick={pauseServices}
-            className="flex items-center gap-1.5 text-muted hover:underline"
+            className="tap flex items-center gap-1.5 text-muted hover:underline"
           >
             <Icon name="pause" height={16} />
             Pause services

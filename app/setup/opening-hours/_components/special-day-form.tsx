@@ -100,8 +100,8 @@ export function SpecialDayForm({
                 onChange={({ target: { value } }) =>
                   update({ start: value, end: !draft.end || draft.end < value ? value : draft.end })
                 }
-                className="min-w-28 flex-1"
-                inputClassName="mt-0! px-2.5! font-mono text-xs!"
+                className="min-w-36 flex-1 sm:min-w-32"
+                inputClassName="mt-0! px-2.5! font-mono sm:text-xs!"
               />
               to
               <TextField
@@ -114,8 +114,8 @@ export function SpecialDayForm({
                 min={draft.start}
                 value={draft.end}
                 onChange={(event) => update({ end: event.target.value })}
-                className="min-w-28 flex-1"
-                inputClassName="mt-0! px-2.5! font-mono text-xs!"
+                className="min-w-36 flex-1 sm:min-w-32"
+                inputClassName="mt-0! px-2.5! font-mono sm:text-xs!"
               />
             </div>
           </fieldset>
@@ -155,13 +155,13 @@ export function SpecialDayForm({
           <button
             type="button"
             onClick={() => update({ showNotes: true })}
-            className="flex items-center gap-1.5 text-xs/4 font-medium tracking-[0.2px] text-brand hover:underline"
+            className="tap flex items-center gap-1.5 text-xs/4 font-medium tracking-[0.2px] text-brand hover:underline"
           >
             <Icon name="notes" height={16} />
             Add notes
           </button>
         )}
-        <div className="ml-auto flex items-center gap-6">
+        <div className="ml-auto flex items-center gap-6 max-sm:gap-4">
           <Button variant="link" onClick={onCancel}>
             Cancel
           </Button>

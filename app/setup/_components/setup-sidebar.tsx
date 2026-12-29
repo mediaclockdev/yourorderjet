@@ -93,7 +93,6 @@ export function SetupSidebar() {
                   className="mt-1 ml-2 space-y-0.5 border-l border-line/50 pl-3 text-sm/[22px]"
                 >
                   {items.map((step, index) => {
-                    if (step.hidden) return null;
                     const active = step.slug === segment;
                     const done = group === section ? index < current : finished;
                     // Within basics, the first two screens mark every step and the last two only the active one.

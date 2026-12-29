@@ -1,5 +1,5 @@
-/** Items without a slug have no screen yet. Hidden ones are not listed, but still count in "1 / 6". */
-export type Step = { label: string; slug?: string; progress?: number; hidden?: boolean };
+/** Items without a slug have no screen yet. */
+export type Step = { label: string; slug?: string; progress?: number };
 export type Group = { title: string; items: Step[]; progressLabel?: string };
 
 const names = (...labels: string[]): Step[] => labels.map((label) => ({ label }));
@@ -18,11 +18,10 @@ export const services: Group = {
   title: "Services & opening hours",
   progressLabel: "Services & Hours",
   items: [
-    { slug: "pickup", label: "Pickup", progress: 17 },
-    { label: "Delivery", hidden: true },
-    { slug: "table-reservation", label: "Table reservation", progress: 50 },
-    { slug: "on-premise", label: "On premise", progress: 67 },
-    { slug: "opening-hours", label: "Opening hours", progress: 83 },
+    { slug: "pickup", label: "Pickup", progress: 20 },
+    { slug: "table-reservation", label: "Table reservation", progress: 40 },
+    { slug: "on-premise", label: "On premise", progress: 60 },
+    { slug: "opening-hours", label: "Opening hours", progress: 80 },
     { slug: "scheduled-orders", label: "Scheduled orders", progress: 100 },
   ],
 };

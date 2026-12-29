@@ -29,7 +29,7 @@ export default function ProfileForm() {
             customers.
           </p>
         </div>
-        <Button type="submit">
+        <Button type="submit" className="max-md:hidden">
           Save &amp; Continue
           <Icon name="arrow-right-white" />
         </Button>
@@ -46,6 +46,12 @@ export default function ProfileForm() {
         </Card>
         <RestaurantDetails />
       </div>
+
+      {/* On phones the button follows the fields instead of sitting above them. */}
+      <Button type="submit" className="mt-6 w-full md:hidden">
+        Save &amp; Continue
+        <Icon name="arrow-right-white" />
+      </Button>
     </form>
   );
 }

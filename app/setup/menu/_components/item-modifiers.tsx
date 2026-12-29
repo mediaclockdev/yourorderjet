@@ -55,7 +55,7 @@ export function ItemModifiers({
             disabled={!unlinked.length}
             value=""
             onChange={(event) => update({ groups: [...draft.groups, event.target.value] })}
-            inputClassName="w-[138px] text-brand disabled:text-muted"
+            inputClassName="w-[138px] max-sm:w-44 text-brand disabled:text-muted"
           />
         </div>
         <ul className="mt-2.5 space-y-2">
@@ -102,7 +102,7 @@ export function ItemModifiers({
                   update({ toppings: draft.toppings.filter((other) => other !== entry) });
                   focus("open-topping");
                 }}
-                className="ml-0.5 grid size-5 place-items-center rounded-full hover:bg-brand-soft"
+                className="tap ml-0.5 grid size-5 place-items-center rounded-full hover:bg-brand-soft"
               >
                 <Icon name="close" width={10} height={10} />
               </button>
@@ -207,7 +207,7 @@ export function ItemModifiers({
             options={rules}
             value={draft.rule}
             onChange={(event) => update({ rule: event.target.value })}
-            inputClassName="w-44 text-ink"
+            inputClassName="w-44 text-ink max-sm:w-52"
           />
         </div>
       </section>
@@ -227,7 +227,7 @@ function AddButton({ children, ...props }: ComponentProps<"button">) {
   return (
     <button
       type="button"
-      className="flex items-center gap-1.5 text-xs/4 font-medium tracking-[0.2px] text-brand hover:underline"
+      className="tap flex items-center gap-1.5 text-xs/4 font-medium tracking-[0.2px] text-brand hover:underline"
       {...props}
     >
       <Icon name="plus" tint width={14} height={14} />

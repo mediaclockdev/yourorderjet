@@ -62,7 +62,7 @@ export function ItemDetails({
         onChange={(event) => update({ name: event.target.value })}
         className="mt-5"
       />
-      <div className="mt-4 grid grid-cols-[5fr_9fr] gap-3">
+      <div className="mt-4 grid grid-cols-[5fr_9fr] gap-3 max-[359px]:grid-cols-1">
         <PriceField
           label="Price ($ AUD)"
           name="price"

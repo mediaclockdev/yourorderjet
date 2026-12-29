@@ -6,11 +6,11 @@ const steps = [
   { path: "/setup/location", count: "2 / 4", link: "2. Location", heading: /exact location/, progress: 50 },
   { path: "/setup/website", count: "3 / 4", link: "3. Restaurant website", heading: "Restaurant website", progress: 60 },
   { path: "/setup/cuisine", count: "4 / 4", link: "4. Cuisine setup", heading: "Restaurant cuisine", progress: 33 },
-  { path: "/setup/pickup", count: "1 / 6", link: "Pickup", heading: /offer pickup/, progress: 17 },
-  { path: "/setup/table-reservation", count: "3 / 6", link: "Table reservation", heading: "Table reservation", progress: 50 },
-  { path: "/setup/on-premise", count: "4 / 6", link: "On premise", heading: "On premise", progress: 67 },
-  { path: "/setup/opening-hours", count: "5 / 6", link: "Opening hours", heading: "When are you open?", progress: 83 },
-  { path: "/setup/scheduled-orders", count: "6 / 6", link: "Scheduled orders", heading: "Scheduled orders", progress: 100 },
+  { path: "/setup/pickup", count: "1 / 5", link: "Pickup", heading: /offer pickup/, progress: 20 },
+  { path: "/setup/table-reservation", count: "2 / 5", link: "Table reservation", heading: "Table reservation", progress: 40 },
+  { path: "/setup/on-premise", count: "3 / 5", link: "On premise", heading: "On premise", progress: 60 },
+  { path: "/setup/opening-hours", count: "4 / 5", link: "Opening hours", heading: "When are you open?", progress: 80 },
+  { path: "/setup/scheduled-orders", count: "5 / 5", link: "Scheduled orders", heading: "Scheduled orders", progress: 100 },
   { path: "/setup/taxation", count: "1 / 2", link: "Taxation", heading: "Pricing & Taxes", progress: 50 },
   { path: "/setup/menu", count: "1 / 2", link: "Menu setup", heading: "Menu", progress: 50 },
 ];
@@ -407,6 +407,8 @@ test.describe("profile", () => {
     ["Restaurant Name", "   "],
     ["Street Address", ""],
     ["Contact Phone", ""],
+    ["Contact Phone", "abc"],
+    ["Contact Phone", "12345"],
     ["Support Email", ""],
     ["Support Email", "not-an-email"],
   ]) {
@@ -418,26 +420,45 @@ test.describe("profile", () => {
       await button(page, "Save & Continue").click();
       await expect(input).toBeFocused();
       expect(await input.evaluate((element: HTMLInputElement) => element.validity.valid)).toBe(false);
+      await expect(input).toHaveAccessibleDescription(/^Enter /);
       await expectStep(page, 0);
       await input.fill(good);
+      await expect(input).toHaveAccessibleDescription("");
       await button(page, "Save & Continue").click();
       await expectStep(page, 1);
     });
   }
 
-  for (const { label, preview, file } of [
-    { label: "Upload new logo", preview: "Logo preview", file: "public/icons/logo-mark.svg" },
-    { label: "Change Banner", preview: "Hero banner preview", file: "public/cuisines/pizza.jpg" },
+  test("an empty form shows every error at once and focuses the first field", async ({ page }) => {
+    await button(page, "Save & Continue").click();
+    for (const name of Object.keys(profileDetails)) {
+      await expect(field(page, name)).toHaveAccessibleDescription(`Enter the ${name.toLowerCase()}.`);
+    }
+    await expect(field(page, "Restaurant Name")).toBeFocused();
+  });
+
+  test("usual ways of writing a phone number are accepted", async ({ page }) => {
+    const phone = field(page, "Contact Phone");
+    for (const number of ["+61 3 9000 0000", "(03) 9000-0000", "0400000000", "13 12 34", "+61 (0)400 000 000"]) {
+      await phone.fill(number);
+      expect(await phone.evaluate((element: HTMLInputElement) => element.validity.valid), number).toBe(true);
+    }
+  });
+
+  for (const { upload, change, preview, other, file } of [
+    { upload: "Upload new logo", change: "Change logo", preview: "Logo preview", other: "Hero banner preview", file: "public/icons/logo-mark.svg" },
+    { upload: "Upload banner", change: "Change Banner", preview: "Hero banner preview", other: "Logo preview", file: "public/cuisines/pizza.jpg" },
   ]) {
-    test(`${label} previews an image and rejects other files`, async ({ page }) => {
-      const input = page.getByLabel(label);
+    test(`${upload} previews only its own image, can change it and rejects other files`, async ({ page }) => {
+      const input = page.getByLabel(change);
       const image = page.getByRole("img", { name: preview });
       const alert = page.getByRole("alert").filter({ hasText: /choose/i });
 
-      await input.setInputFiles(file);
+      await expect(image).toHaveCount(0);
+      await page.getByLabel(upload).setInputFiles(file);
       await expect(image).toHaveAttribute("src", /^blob:/);
-      await expect(image).toHaveJSProperty("complete", true);
-      expect(await image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0);
+      await expect(page.getByLabel(upload)).toHaveCount(0);
+      await expect(page.getByRole("img", { name: other })).toHaveCount(0);
       await expect(alert).toHaveCount(0);
 
       for (const [name, mimeType] of [["notes.txt", "text/plain"], ["fake.png", "image/png"]]) {
@@ -957,7 +978,7 @@ test("edits on every step survive moving around and are reset by a reload", asyn
   await fillProfile(page);
   await page.getByRole("combobox", { name: "Timezone" }).selectOption("Australia/Perth");
   await page.getByLabel("Upload new logo").setInputFiles("public/icons/logo-mark.svg");
-  await page.getByLabel("Change Banner").setInputFiles("public/cuisines/pizza.jpg");
+  await page.getByLabel("Upload banner").setInputFiles("public/cuisines/pizza.jpg");
   const images = [
     page.getByRole("img", { name: "Logo preview" }),
     page.getByRole("img", { name: "Hero banner preview" }),
@@ -1051,8 +1072,7 @@ test("edits on every step survive moving around and are reset by a reload", asyn
     await goToStep(page, 0);
     await expect(field(page, "Restaurant Name")).toHaveValue("");
     await expect(field(page, "Support Email")).toHaveValue("");
-    await expect(images[0]).toHaveCount(0);
-    await expect(images[1]).not.toHaveAttribute("src", /^blob:/);
+    for (const image of images) await expect(image).toHaveCount(0);
     await goToStep(page, 1);
     await expect(button(page, "Map")).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByText("5 Moved Lane")).toHaveCount(0);

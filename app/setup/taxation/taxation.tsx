@@ -45,7 +45,7 @@ export default function Taxation() {
             event.preventDefault();
             // Also saves a tax group that is being edited, and stays here if it is invalid.
             editor.current?.requestSubmit();
-            if (!editor.current) router.push("/setup/menu");
+            if (!editor.current) router.push("/setup/payment-methods");
           }}
         >
           <Surcharges />

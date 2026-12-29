@@ -23,6 +23,11 @@ export const fieldStyles = {
     input:
       "mt-1.5 block h-10 w-full rounded-2xl border border-line bg-white px-3 text-sm/[22px] font-medium tracking-normal",
   },
+  section: {
+    label: "block text-base/6 font-bold",
+    input:
+      "mt-1.5 block h-10 w-full rounded-2xl border border-line bg-white px-3.5 text-sm/[22px] font-medium placeholder:text-muted/75",
+  },
   pill: {
     label: "block text-xs/4 font-medium tracking-[0.2px] text-muted",
     input:
@@ -42,6 +47,7 @@ export function TextField({
   className,
   inputClassName = "",
   hideLabel = false,
+  marked = false,
   ...props
 }: Omit<ComponentProps<"input">, "id"> & {
   label: string;
@@ -49,6 +55,8 @@ export function TextField({
   error?: string;
   inputClassName?: string;
   hideLabel?: boolean;
+  /** Shows a * after the label. Screen readers get `required` from the input instead. */
+  marked?: boolean;
 }) {
   const id = useId();
   const styles = fieldStyles[variant];
@@ -58,6 +66,7 @@ export function TextField({
     <div className={className}>
       <label htmlFor={id} className={hideLabel ? "sr-only" : styles.label}>
         {label}
+        {marked && <span aria-hidden className="text-brand"> *</span>}
       </label>
       <input
         id={id}

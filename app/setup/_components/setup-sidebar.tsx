@@ -23,7 +23,8 @@ export function SetupSidebar() {
   // Toggles are remembered per route, so each screen starts with its own groups open.
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
 
-  const visibleGroups = (early || segment === "menu" ? groups : groups.slice(0, -1)).map((group, index) => {
+  const listsPayments = early || segment === "menu" || segment === "payment-methods";
+  const visibleGroups = (listsPayments ? groups : groups.slice(0, -1)).map((group, index) => {
     const key = `${segment}/${group.title}`;
     const open =
       toggled[key] ??
@@ -39,7 +40,7 @@ export function SetupSidebar() {
       <div className="flex items-center justify-between border-b border-line/40 px-5 py-4">
         <div>
           <p className="font-mono text-xs/4 font-semibold tracking-[1.2px] text-muted">SETUP</p>
-          {isWebsite && (
+          {(isWebsite || segment === "payment-methods") && (
             <h2 className="mt-0.5 font-display text-base/6 font-bold tracking-[0.1px]">First-Time Wizard</h2>
           )}
         </div>

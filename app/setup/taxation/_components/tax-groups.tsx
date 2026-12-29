@@ -16,10 +16,20 @@ const NEW = "new";
 const formatRate = (rate: string) =>
   `${Number(rate).toLocaleString("en", { minimumFractionDigits: 1, maximumFractionDigits: 3 })}%`;
 
+const useTaxGroups = () => useStepState("tax.groups", defaultGroups);
+const useDefaultGroup = () => useStepState("tax.defaultGroup", "food");
+
+/** The default group's rate, shown on the Payment methods step. */
+export function useDefaultTaxRate() {
+  const [groups] = useTaxGroups();
+  const [defaultId] = useDefaultGroup();
+  return Number(groups.find((group) => group.id === defaultId)?.rate ?? 0);
+}
+
 /** `editorRef` is set while a group is being added or edited. */
 export function TaxGroups({ editorRef }: { editorRef: Ref<HTMLFormElement> }) {
-  const [groups, setGroups] = useStepState("tax.groups", defaultGroups);
-  const [defaultId, setDefaultId] = useStepState("tax.defaultGroup", "food");
+  const [groups, setGroups] = useTaxGroups();
+  const [defaultId, setDefaultId] = useDefaultGroup();
   const [editing, setEditing] = useState<string | null>(null);
   const [beforeDelete, setBeforeDelete] = useState<{ name: string; groups: TaxGroup[] } | null>(null);
   const section = useRef<HTMLElement>(null);

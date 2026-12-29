@@ -7,10 +7,10 @@ const names = (...labels: string[]): Step[] => labels.map((label) => ({ label })
 export const basics: Group = {
   title: "Restaurant basics",
   items: [
-    { slug: "profile", label: "Profile", progress: 12 },
+    { slug: "profile", label: "Profile", progress: 25 },
     { slug: "location", label: "Location", progress: 50 },
-    { slug: "website", label: "Restaurant website", progress: 60 },
-    { slug: "cuisine", label: "Cuisine setup", progress: 33 },
+    { slug: "website", label: "Restaurant website", progress: 75 },
+    { slug: "cuisine", label: "Cuisine setup", progress: 100 },
   ],
 };
 
@@ -32,7 +32,10 @@ export const groups: Group[] = [
   {
     title: "Payment methods & taxes",
     progressLabel: "Payment & Taxes",
-    items: [{ slug: "taxation", label: "Taxation", progress: 50 }, ...names("Payment methods")],
+    items: [
+      { slug: "taxation", label: "Taxation", progress: 50 },
+      { slug: "payment-methods", label: "Payment methods", progress: 100 },
+    ],
   },
   { title: "Taking orders", items: names("Order taking app", "Alert call") },
   {

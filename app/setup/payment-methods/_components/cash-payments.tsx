@@ -1,6 +1,4 @@
 import { Card } from "@/components/ui/card";
-import { CheckMark } from "@/components/ui/check-mark";
-import { FieldError } from "@/components/ui/field-error";
 import { Icon } from "@/components/ui/icon";
 import { Switch } from "@/components/ui/switch";
 import { TextAreaField } from "@/components/ui/text-area-field";
@@ -10,19 +8,9 @@ import { useStepState } from "../../use-step-state";
 
 const options = ["Pickup / Takeaway orders", "Dine-In / Table ordering"];
 
-export function CashPayments({
-  allowed,
-  onAllowedChange,
-  orderTypes,
-  onOrderTypesChange,
-  error,
-}: {
-  allowed: boolean;
-  onAllowedChange: (allowed: boolean) => void;
-  orderTypes: string[];
-  onOrderTypesChange: (orderTypes: string[]) => void;
-  error: string;
-}) {
+export function CashPayments() {
+  const [allowed, setAllowed] = useStepState("payment.cash", true);
+  const [orderType, setOrderType] = useStepState("payment.cashOrderType", options[0]);
   const [maximum, setMaximum] = useStepState("payment.cashMaximum", "$150.00");
   const [instructions, setInstructions] = useStepState("payment.cashInstructions", "");
   const taxRate = useDefaultTaxRate();
@@ -33,7 +21,7 @@ export function CashPayments({
         Cash Payments
       </h2>
       <div className="mt-4">
-        <Switch label="Allow Cash Payments" checked={allowed} onChange={onAllowedChange} />
+        <Switch label="Allow Cash Payments" checked={allowed} onChange={setAllowed} />
         <p className="mt-0.5 max-w-[290px] pr-14 text-xs/4 font-medium tracking-[0.2px] text-muted">
           Allow customers to pay in cash upon pickup, takeaway, or dine-in.
         </p>
@@ -41,7 +29,7 @@ export function CashPayments({
 
       {allowed && (
         <div className="mt-5 space-y-5 border-t border-line/50 pt-4">
-          <fieldset aria-describedby="order-type-error" className="min-w-0">
+          <fieldset className="min-w-0">
             <legend className="text-base/6 font-bold">Allowed Order Types</legend>
             <div className="mt-1.5">
               {options.map((option) => (
@@ -50,24 +38,18 @@ export function CashPayments({
                   className="group relative flex min-h-8 w-fit cursor-pointer items-center gap-2 rounded-lg text-sm/[22px] font-medium outline-offset-2 outline-brand has-focus-visible:outline-2"
                 >
                   <input
-                    type="checkbox"
+                    type="radio"
                     name="order-type"
-                    checked={orderTypes.includes(option)}
-                    onChange={(event) =>
-                      onOrderTypesChange(
-                        event.target.checked ? [...orderTypes, option] : orderTypes.filter((o) => o !== option),
-                      )
-                    }
+                    value={option}
+                    checked={orderType === option}
+                    onChange={() => setOrderType(option)}
                     className="sr-only"
                   />
-                  <CheckMark icon="check-brand" emptyClassName="m-0.5 size-4 border border-outline" />
+                  <span className="m-0.5 size-4 shrink-0 rounded-full border border-outline group-has-checked:border-5 group-has-checked:border-brand" />
                   {option}
                 </label>
               ))}
             </div>
-            <FieldError id="order-type-error" className="text-xs/4 font-medium not-empty:mt-1.5">
-              {error}
-            </FieldError>
           </fieldset>
 
           <div>

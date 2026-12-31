@@ -2,15 +2,14 @@
 export type Step = { label: string; slug?: string; progress?: number };
 export type Group = { title: string; items: Step[]; progressLabel?: string };
 
-const names = (...labels: string[]): Step[] => labels.map((label) => ({ label }));
-
 export const basics: Group = {
   title: "Restaurant basics",
   items: [
-    { slug: "profile", label: "Profile", progress: 25 },
-    { slug: "location", label: "Location", progress: 50 },
-    { slug: "website", label: "Restaurant website", progress: 75 },
-    { slug: "cuisine", label: "Cuisine setup", progress: 100 },
+    { slug: "profile", label: "Profile", progress: 20 },
+    { slug: "location", label: "Location", progress: 40 },
+    { slug: "website", label: "Restaurant website", progress: 60 },
+    { slug: "cuisine", label: "Cuisine setup", progress: 80 },
+    { slug: "account-confirmation", label: "Account Confirmation", progress: 100 },
   ],
 };
 
@@ -37,23 +36,31 @@ export const groups: Group[] = [
       { slug: "payment-methods", label: "Payment methods", progress: 100 },
     ],
   },
-  { title: "Taking orders", items: names("Order taking app", "Alert call") },
+  {
+    title: "Taking orders",
+    progressLabel: "Taking Orders",
+    items: [
+      { slug: "order-taking-app", label: "Order Taking App", progress: 50 },
+      { slug: "alert-call", label: "Alert call", progress: 100 },
+    ],
+  },
   {
     title: "Menu Setup",
     progressLabel: "Menu Setup",
-    items: [{ slug: "menu", label: "Menu setup", progress: 50 }, ...names("Menu upload")],
+    items: [{ slug: "menu", label: "Menu setup", progress: 50 }, { label: "Menu upload" }],
   },
   {
     title: "Publishing",
-    items: names(
-      "Official details & policy",
-      "Facebook",
-      "Smart links",
-      "Sales optimized website",
-      "Legacy website",
-      "Shared mobile app",
-      "Branded mobile app",
-    ),
+    progressLabel: "Publishing",
+    items: [
+      { slug: "official-details", label: "Official details & policy", progress: 14 },
+      { slug: "facebook", label: "Facebook", progress: 29 },
+      { slug: "smart-links", label: "Smart links", progress: 43 },
+      { slug: "sales-website", label: "Sales optimized website", progress: 57 },
+      { slug: "legacy-website", label: "Legacy website", progress: 71 },
+      { slug: "shared-mobile-app", label: "Shared mobile app", progress: 86 },
+      { slug: "branded-mobile-app", label: "Branded mobile app", progress: 100 },
+    ],
   },
   { title: "Payments", items: [] },
 ];

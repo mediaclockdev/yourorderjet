@@ -37,7 +37,7 @@ export function CuisineSetup() {
         <div className="border-b border-line/40 px-4 py-5 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
             <div>
-              <Eyebrow>Restaurant basics · Step 4 of 4</Eyebrow>
+              <Eyebrow>Restaurant basics · Step 4 of 5</Eyebrow>
               <h1 className="relative top-px mt-0.5 font-display text-[26px]/8 font-bold">Restaurant cuisine</h1>
             </div>
             <div className="flex flex-wrap gap-2.5">
@@ -48,7 +48,7 @@ export function CuisineSetup() {
                 className="px-6"
                 onClick={() =>
                   selection.length
-                    ? router.push("/setup/pickup")
+                    ? router.push("/setup/account-confirmation")
                     : setMessage("Select at least one cuisine to continue.")
                 }
               >

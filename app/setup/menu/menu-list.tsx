@@ -29,9 +29,14 @@ export default function MenuList() {
             Menu
           </h1>
         </div>
-        <ButtonLink href="/setup/menu/items" onClick={() => openItem(blankItem.id)}>
-          Add Menu Item
-        </ButtonLink>
+        <div className="flex flex-wrap gap-2.5">
+          <ButtonLink href="/setup/menu/items" onClick={() => openItem(blankItem.id)}>
+            Add Menu Item
+          </ButtonLink>
+          <ButtonLink href="/setup/official-details" variant="outline">
+            Next
+          </ButtonLink>
+        </div>
       </header>
 
       <UndoStatus

@@ -13,9 +13,6 @@ export function SetupProgress({ label, progress }: { label: string; progress: nu
       >
         <div className="h-full rounded-full bg-leaf" style={{ width: `${progress}%` }} />
       </div>
-      <p className="mt-2.5">
-        Storefront status: <span className="font-semibold text-brand">Draft</span>
-      </p>
     </div>
   );
 }

@@ -22,7 +22,7 @@ export default function ProfileForm() {
     >
       <header className="flex flex-col items-start justify-between gap-4 border-b border-line/30 pb-6 md:flex-row md:items-center">
         <div>
-          <Eyebrow>Step 1 of 4 · Restaurant basics</Eyebrow>
+          <Eyebrow>Step 1 of 5 · Restaurant basics</Eyebrow>
           <h1 className="mt-1 font-display text-4xl/11 font-bold tracking-[-0.23px] [font-feature-settings:'liga']">Restaurant Profile</h1>
           <p className="mt-1 text-sm/[22px] text-muted">
             Set up your restaurant&apos;s brand identity, cuisine, address, and contact details for

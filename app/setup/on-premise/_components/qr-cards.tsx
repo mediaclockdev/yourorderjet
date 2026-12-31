@@ -43,9 +43,8 @@ export function QrCards({ tables }: { tables?: number }) {
         will be generated automatically once your menu is published.
       </p>
       {url ? (
-        <Button variant="outline" onClick={download} className="inline-flex items-center gap-2">
-          <Icon name="download" height={16} />
-          Download QR
+        <Button onClick={download} className="h-[46px] px-7! text-base/6! font-medium!">
+          Download QR Code
         </Button>
       ) : (
         <Link href="/setup/website" className="text-sm/5 font-medium text-brand underline underline-offset-2">

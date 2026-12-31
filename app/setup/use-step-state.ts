@@ -42,6 +42,11 @@ export function useWebsite() {
   return { hasDomain, setHasDomain, domain, setDomain, url };
 }
 
+/** Set on sign up or login and shown on the Account Confirmation step. Empty when setup was opened directly. */
+export function useAccountEmail() {
+  return useStepState("account.email", "");
+}
+
 /** Set on the Profile step and shown on the Opening hours step. */
 export function useTimezone() {
   return useStepState("profile.timezone", "Australia/Victoria");

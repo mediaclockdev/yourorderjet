@@ -2,10 +2,11 @@ import { readFile } from "node:fs/promises";
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
 
 const steps = [
-  { path: "/setup/profile", count: "1 / 4", link: "1. Profile", heading: "Restaurant Profile", progress: 25 },
-  { path: "/setup/location", count: "2 / 4", link: "2. Location", heading: /exact location/, progress: 50 },
-  { path: "/setup/website", count: "3 / 4", link: "3. Restaurant website", heading: "Restaurant website", progress: 75 },
-  { path: "/setup/cuisine", count: "4 / 4", link: "4. Cuisine setup", heading: "Restaurant cuisine", progress: 100 },
+  { path: "/setup/profile", count: "1 / 5", link: "1. Profile", heading: "Restaurant Profile", progress: 20 },
+  { path: "/setup/location", count: "2 / 5", link: "2. Location", heading: /exact location/, progress: 40 },
+  { path: "/setup/website", count: "3 / 5", link: "3. Restaurant website", heading: "Restaurant website", progress: 60 },
+  { path: "/setup/cuisine", count: "4 / 5", link: "4. Cuisine setup", heading: "Restaurant cuisine", progress: 80 },
+  { path: "/setup/account-confirmation", count: "5 / 5", link: "5. Account Confirmation", heading: "Account Confirmation", progress: 100 },
   { path: "/setup/pickup", count: "1 / 5", link: "Pickup", heading: /offer pickup/, progress: 20 },
   { path: "/setup/table-reservation", count: "2 / 5", link: "Table reservation", heading: "Table reservation", progress: 40 },
   { path: "/setup/on-premise", count: "3 / 5", link: "On premise", heading: "On premise", progress: 60 },
@@ -13,17 +14,29 @@ const steps = [
   { path: "/setup/scheduled-orders", count: "5 / 5", link: "Scheduled orders", heading: "Scheduled orders", progress: 100 },
   { path: "/setup/taxation", count: "1 / 2", link: "Taxation", heading: "Pricing & Taxes", progress: 50 },
   { path: "/setup/payment-methods", count: "2 / 2", link: "Payment methods", heading: "Payment Methods", progress: 100 },
+  { path: "/setup/order-taking-app", count: "1 / 2", link: "Order Taking App", heading: "App Installation", progress: 50 },
+  { path: "/setup/alert-call", count: "2 / 2", link: "Alert call", heading: "Alert call", progress: 100 },
   { path: "/setup/menu", count: "1 / 2", link: "Menu setup", heading: "Menu", progress: 50 },
+  { path: "/setup/official-details", count: "1 / 7", link: "Official details & policy", heading: "Your Restaurant Information", progress: 14 },
+  { path: "/setup/facebook", count: "2 / 7", link: "Facebook", heading: "Facebook Shop Now", progress: 29 },
+  { path: "/setup/smart-links", count: "3 / 7", link: "Smart links", heading: "Smart links", progress: 43 },
+  { path: "/setup/sales-website", count: "4 / 7", link: "Sales optimized website", heading: "Sales optimized website", progress: 57 },
+  { path: "/setup/legacy-website", count: "5 / 7", link: "Legacy website", heading: "Publish website ordering", progress: 71 },
+  { path: "/setup/shared-mobile-app", count: "6 / 7", link: "Shared mobile app", heading: "Shared mobile app", progress: 86 },
+  { path: "/setup/branded-mobile-app", count: "7 / 7", link: "Branded mobile app", heading: "Branded mobile app", progress: 100 },
 ];
-const [PROFILE, LOCATION, WEBSITE, CUISINE, PICKUP, TABLES, PREMISE, HOURS, SCHEDULED, TAXATION, PAYMENT, MENU] = steps.map((step) => step.path);
+const [PROFILE, LOCATION, WEBSITE, CUISINE, CONFIRMATION, PICKUP, TABLES, PREMISE, HOURS, SCHEDULED, TAXATION, PAYMENT, APP, ALERT, MENU, OFFICIAL, FACEBOOK, LINKS, SALES, LEGACY, SHARED, BRANDED] = steps.map((step) => step.path);
+const paths = steps.map((step) => step.path);
+/** Where the emailed link leads. */
+const VALIDATED = `${CONFIRMATION}?validated=1`;
 const MENU_ITEM = "/setup/menu/items";
-const groupTitles = ["Restaurant basics", "Services & opening hours", "Payment methods & taxes", "Menu Setup"];
-const groupOf = (step: number) => (step < 4 ? 0 : step < 9 ? 1 : step < 11 ? 2 : 3);
+const groupTitles = ["Restaurant basics", "Services & opening hours", "Payment methods & taxes", "Taking orders", "Menu Setup", "Publishing"];
+const groupOf = (step: number) => (step < 5 ? 0 : step < 10 ? 1 : step < 12 ? 2 : step < 14 ? 3 : step < 15 ? 4 : 5);
 /** Whether a step's sidebar group starts open on a screen. */
 const startsOpen = (path: string, group: number) =>
-  group === 0 ? ![TAXATION, PAYMENT, MENU].includes(path)
+  group === 0 ? !paths.slice(10).includes(path)
   : group === 1 ? [LOCATION, PICKUP, TABLES, PREMISE, HOURS, SCHEDULED].includes(path)
-  : [[TAXATION, PAYMENT], [MENU]][group - 2].includes(path);
+  : [[TAXATION, PAYMENT], [APP, ALERT], [MENU], [OFFICIAL, FACEBOOK, LINKS, SALES, LEGACY, SHARED, BRANDED]][group - 2].includes(path);
 
 // Every test also fails on console errors, uncaught exceptions and failed (4xx/5xx) requests.
 const test = base.extend<{ cleanPage: void }>({
@@ -165,8 +178,8 @@ async function expectCuisines(page: Page, names: string[]) {
   }
 }
 
-test("the wizard runs from / to the last step", async ({ page }) => {
-  await open(page, "/");
+test("the wizard runs from its first to its last step", async ({ page }) => {
+  await open(page, PROFILE);
   await expectStep(page, 0);
   await fillProfile(page);
   await button(page, "Save & Continue").click();
@@ -185,23 +198,32 @@ test("the wizard runs from / to the last step", async ({ page }) => {
   await clickLabel(page.getByRole("checkbox", { name: "Pizza" }));
   await button(page, "Next").click();
   await expectStep(page, 4);
+  await expect(button(page, "Save & Continue")).toBeDisabled();
+  await open(page, VALIDATED);
+  await button(page, "Save & Continue").click();
+  await expectStep(page, 5);
 
   await page.getByRole("link", { name: "Back", exact: true }).click();
-  await expectStep(page, 3);
-  await button(page, "Next").click();
   await expectStep(page, 4);
+  await goToStep(page, 5);
   await button(page, "Save & Continue").click();
-  for (const step of [5, 6, 7]) {
+  for (const step of [6, 7, 8]) {
     await expectStep(page, step);
     await button(page, "Next").click();
   }
-  await expectStep(page, 8);
+  await expectStep(page, 9);
   await button(page, "Next").click();
-  for (const step of [9, 10]) {
+  for (const step of [10, 11]) {
     await expectStep(page, step);
     await button(page, "Save & Continue").click();
   }
-  await expectStep(page, 11);
+  await expectStep(page, 12);
+  await page.getByRole("link", { name: "Next", exact: true }).click();
+  await expectStep(page, 13);
+  await button(page, "Next").click();
+  await expectStep(page, 14);
+  await page.getByRole("link", { name: "Next", exact: true }).click();
+  await expectStep(page, 15);
 });
 
 test("the wizard can be completed with the keyboard only", async ({ page }) => {
@@ -228,26 +250,36 @@ test("the wizard can be completed with the keyboard only", async ({ page }) => {
   await tabTo(page, button(page, "Next"));
   await page.keyboard.press("Enter");
   await expectStep(page, 4);
+  await open(page, VALIDATED);
+  await tabTo(page, button(page, "Save & Continue"));
+  await page.keyboard.press("Enter");
+  await expectStep(page, 5);
   await tabTo(page, page.getByRole("radio", { name: "Yes, offer pickup" }));
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("radio", { name: "No, pickup not available" })).toBeChecked();
   await tabTo(page, button(page, "Save & Continue"));
   await page.keyboard.press("Enter");
-  await expectStep(page, 5);
+  await expectStep(page, 6);
   await tabTo(page, page.getByRole("switch"));
   await page.keyboard.press("Space");
   await expect(page.getByRole("switch")).toBeChecked();
-  for (const step of [5, 6, 7, 8]) {
+  for (const step of [6, 7, 8, 9]) {
     await expectStep(page, step);
     await tabTo(page, button(page, "Next"));
     await page.keyboard.press("Enter");
   }
-  for (const step of [9, 10]) {
+  for (const step of [10, 11]) {
     await expectStep(page, step);
     await tabTo(page, button(page, "Save & Continue"));
     await page.keyboard.press("Enter");
   }
-  await expectStep(page, 11);
+  await expectStep(page, 12);
+  await tabTo(page, page.getByRole("link", { name: "Next", exact: true }));
+  await page.keyboard.press("Enter");
+  await expectStep(page, 13);
+  await tabTo(page, button(page, "Next"));
+  await page.keyboard.press("Enter");
+  await expectStep(page, 14);
   await tabTo(page, page.getByRole("link", { name: "Add Menu Item" }));
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(MENU_ITEM);
@@ -263,7 +295,7 @@ for (const [index, { path, progress, count }] of steps.entries()) {
       await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", String(progress));
       await expect(page.getByText("First-Time Wizard")).toHaveCount(isWebsite || path === PAYMENT ? 1 : 0);
       await expect(page.getByText("Storefront Preview")).toHaveCount(isWebsite ? 1 : 0);
-      await expect(stepsNav(page).getByText("Payments", { exact: true })).toHaveCount([PROFILE, LOCATION, PICKUP, PAYMENT, MENU].includes(path) ? 1 : 0);
+      await expect(stepsNav(page).getByText("Payments", { exact: true })).toHaveCount([PROFILE, LOCATION, CONFIRMATION, PICKUP, ...paths.slice(11)].includes(path) ? 1 : 0);
 
       for (const i of steps.keys()) {
         const link = stepLink(page, i);
@@ -293,9 +325,9 @@ for (const [index, { path, progress, count }] of steps.entries()) {
         { title: "Restaurant basics", item: "1. Profile", expanded: startsOpen(path, 0) },
         { title: "Services & opening hours", item: "Pickup", expanded: startsOpen(path, 1) },
         { title: "Payment methods & taxes", item: "Taxation", expanded: startsOpen(path, 2) },
-        { title: "Taking orders", item: "Alert call", expanded: false },
+        { title: "Taking orders", item: "Alert call", expanded: startsOpen(path, 3) },
         { title: "Menu Setup", item: "Menu upload", expanded: path === MENU },
-        { title: "Publishing", item: "Facebook", expanded: false },
+        { title: "Publishing", item: "Shared mobile app", expanded: startsOpen(path, 5) },
       ];
       for (const { title, item, expanded } of groups) {
         const toggle = groupToggle(page, title);
@@ -467,7 +499,7 @@ test.describe("profile", () => {
   });
 
   for (const { upload, change, preview, other, file } of [
-    { upload: "Upload new logo", change: "Change logo", preview: "Logo preview", other: "Hero banner preview", file: "public/icons/logo-mark.svg" },
+    { upload: "Upload new logo", change: "Change logo", preview: "Logo preview", other: "Hero banner preview", file: "public/logo-mark.png" },
     { upload: "Upload banner", change: "Change Banner", preview: "Hero banner preview", other: "Logo preview", file: "public/cuisines/pizza.jpg" },
   ]) {
     test(`${upload} previews only its own image, can change it and rejects other files`, async ({ page }) => {
@@ -765,14 +797,14 @@ test.describe("pickup", () => {
     await button(page, "Save & Continue").click();
     await expect(error).toHaveText("Choose at least one handoff option.");
     await expect(counter).toBeFocused();
-    await expectStep(page, 4);
+    await expectStep(page, 5);
     await clickLabel(curbside);
     await expect(error).toBeEmpty();
 
     await clickLabel(curbside);
     await clickLabel(page.getByRole("radio", { name: "No, pickup not available" }));
     await button(page, "Save & Continue").click();
-    await expectStep(page, 5);
+    await expectStep(page, 6);
   });
 });
 
@@ -785,7 +817,7 @@ test("Pickup shows the address saved on Location", async ({ page }) => {
   await page.getByRole("button", { name: /change your restaurant address/i }).click();
   await field(page, "Restaurant address").fill("5 Moved Lane");
   await button(page, "Save").click();
-  await goToStep(page, 4);
+  await goToStep(page, 5);
   await expect(location).toHaveText("Pickup Location: 5 Moved Lane");
 });
 
@@ -794,13 +826,14 @@ test("pickup and table edits survive moving between steps", async ({ page }) => 
   await page.getByRole("combobox", { name: "Estimated Prep Time" }).selectOption("30 – 45 mins");
   await clickLabel(page.getByRole("checkbox", { name: "Curbside" }));
   await button(page, "Save & Continue").click();
-  await expectStep(page, 5);
+  await expectStep(page, 6);
   await page.getByRole("spinbutton", { name: "Maximum guests:" }).fill("12");
   await clickLabel(page.getByRole("switch"));
   // Enough other screens for Next to unmount both.
   for (const step of [0, 1, 2, 3]) await goToStep(page, step);
   await button(page, "Next").click();
   await expectStep(page, 4);
+  await goToStep(page, 5);
   await expect(page.getByRole("combobox", { name: "Estimated Prep Time" })).toHaveValue("30 – 45 mins");
   await expect(page.getByRole("checkbox", { name: "Curbside" })).toBeChecked();
   await button(page, "Save & Continue").click();
@@ -818,7 +851,7 @@ test.describe("table reservation", () => {
     await clickLabel(page.getByRole("radio", { name: "No" }));
     await expect(settingsToggle(page)).toHaveCount(0);
     await button(page, "Next").click();
-    await expectStep(page, 6);
+    await expectStep(page, 7);
   });
 
   for (const [name, value] of [
@@ -838,7 +871,7 @@ test.describe("table reservation", () => {
       await button(page, "Next").click();
       await expect(settings).toHaveAttribute("aria-expanded", "true");
       await expect(number(page, name)).toBeFocused();
-      await expectStep(page, 5);
+      await expectStep(page, 6);
     });
   }
 });
@@ -858,10 +891,10 @@ test.describe("on premise", () => {
   const tables = (page: Page) => page.getByRole("spinbutton", { name: "Number of dine-in tables:" });
   const main = (page: Page) => page.getByRole("main");
 
-  test("Download QR saves a PDF with one card per table", async ({ page }) => {
+  test("Download QR Code saves a PDF with one card per table", async ({ page }) => {
     await tables(page).fill("13");
     await expect(main(page)).toContainText("T-01 to T-13");
-    const [download] = await Promise.all([page.waitForEvent("download"), button(page, "Download QR").click()]);
+    const [download] = await Promise.all([page.waitForEvent("download"), button(page, "Download QR Code").click()]);
     expect(download.suggestedFilename()).toBe("table-qr-codes.pdf");
     const pdf = await readFile(await download.path(), "latin1");
     expect(pdf).toMatch(/^%PDF-1\.4/);
@@ -881,25 +914,25 @@ test.describe("on premise", () => {
     for (const value of ["", "0", "501", "2.5"]) {
       await tables(page).fill(value);
       await expect(main(page)).toContainText("QR cards for your tables");
-      await button(page, "Download QR").click();
+      await button(page, "Download QR Code").click();
       await expect(tables(page)).toBeFocused();
       await button(page, "Next").click();
-      await expectStep(page, 6);
+      await expectStep(page, 7);
     }
     expect(downloads).toBe(0);
   });
 
   test("QR cards are only for QR ordering and need a website domain", async ({ page }) => {
     await clickLabel(page.getByRole("radio", { name: "Counter kiosk" }));
-    await expect(button(page, "Download QR")).toHaveCount(0);
+    await expect(button(page, "Download QR Code")).toHaveCount(0);
     await clickLabel(page.getByRole("radio", { name: "QR table code" }));
-    await expect(button(page, "Download QR")).toBeVisible();
+    await expect(button(page, "Download QR Code")).toBeVisible();
 
     await goToStep(page, 2);
     await clickLabel(page.getByRole("radio", { name: "No" }));
     await goToStep(page, 1); // the services links are listed here
-    await goToStep(page, 6);
-    await expect(button(page, "Download QR")).toHaveCount(0);
+    await goToStep(page, 7);
+    await expect(button(page, "Download QR Code")).toHaveCount(0);
     await page.getByRole("link", { name: /Add a website domain/ }).click();
     await expectStep(page, 2);
   });
@@ -934,11 +967,11 @@ test.describe("opening hours", () => {
     await editor(page).getByLabel("Closes at").fill("11:30");
     await button(page, "Next").click();
     await expect(editor(page).getByRole("alert")).toContainText("must differ");
-    await expectStep(page, 7);
+    await expectStep(page, 8);
     await editor(page).getByLabel("Closes at").fill("23:00");
     await button(page, "Next").click();
-    await expectStep(page, 8);
-    await goToStep(page, 7);
+    await expectStep(page, 9);
+    await goToStep(page, 8);
     await expect(page.getByText("11:30 AM – 11:00 PM")).toBeVisible();
   });
 
@@ -998,7 +1031,7 @@ test("edits on every step survive moving around and are reset by a reload", asyn
 
   await fillProfile(page);
   await page.getByRole("combobox", { name: "Timezone" }).selectOption("Australia/Perth");
-  await page.getByLabel("Upload new logo").setInputFiles("public/icons/logo-mark.svg");
+  await page.getByLabel("Upload new logo").setInputFiles("public/logo-mark.png");
   await page.getByLabel("Upload banner").setInputFiles("public/cuisines/pizza.jpg");
   const images = [
     page.getByRole("img", { name: "Logo preview" }),
@@ -1103,6 +1136,24 @@ test("edits on every step survive moving around and are reset by a reload", asyn
   });
 });
 
+test.describe("account confirmation", () => {
+  test("cannot continue before the email is validated, and resend does not pretend to send", async ({ page }) => {
+    await open(page, CONFIRMATION);
+    await expect(page.getByText("Not yet validated")).toBeVisible();
+    await expect(button(page, "Save & Continue")).toBeDisabled();
+    await button(page, "Resend verification email").click();
+    await expect(page.getByText(/No email has been sent/)).toBeVisible();
+  });
+
+  test("continues once the email is validated", async ({ page }) => {
+    await open(page, VALIDATED);
+    await expect(page.getByText("Validated", { exact: true })).toBeVisible();
+    await expect(button(page, "Resend verification email")).toHaveCount(0);
+    await button(page, "Save & Continue").click();
+    await expectStep(page, 5);
+  });
+});
+
 test.describe("taxation", () => {
   test.beforeEach(({ page }) => open(page, TAXATION));
 
@@ -1139,11 +1190,11 @@ test.describe("taxation", () => {
     await button(page, "Edit Beverage GST").click();
     await page.getByLabel("Tax rate:").fill("101");
     await button(page, "Save & Continue").click();
-    await expectStep(page, 9);
+    await expectStep(page, 10);
     await page.getByLabel("Tax rate:").fill("7");
     await button(page, "Save & Continue").click();
-    await expectStep(page, 10);
-    await goToStep(page, 9);
+    await expectStep(page, 11);
+    await goToStep(page, 10);
     await expect(page.getByText("7.0%")).toBeVisible();
   });
 
@@ -1151,11 +1202,11 @@ test.describe("taxation", () => {
     const sunday = page.getByRole("spinbutton", { name: /Sunday/ });
     await sunday.fill("");
     await button(page, "Save & Continue").click();
-    await expectStep(page, 9);
+    await expectStep(page, 10);
     await clickLabel(page.getByRole("switch", { name: "Sunday Surcharge" }));
     await expect(sunday).toBeDisabled();
     await button(page, "Save & Continue").click();
-    await expectStep(page, 10);
+    await expectStep(page, 11);
   });
 
   test("the default tax rate shows on Payment methods", async ({ page }) => {
@@ -1163,7 +1214,7 @@ test.describe("taxation", () => {
     await page.getByLabel("Tax rate:").fill("12.5");
     await button(page, "Save").click();
     await button(page, "Save & Continue").click();
-    await expectStep(page, 10);
+    await expectStep(page, 11);
     await expect(page.getByText(/Taxes \(12\.5% GST\)/)).toBeVisible();
   });
 });
@@ -1171,33 +1222,303 @@ test.describe("taxation", () => {
 test.describe("payment methods", () => {
   test.beforeEach(({ page }) => open(page, PAYMENT));
 
-  test("cash needs an order type and a valid maximum only while it is on", async ({ page }) => {
-    const pickup = page.getByRole("checkbox", { name: /Pickup/ });
+  test("cash takes one order type, and needs a valid maximum only while it is on", async ({ page }) => {
+    const pickup = page.getByRole("radio", { name: /Pickup/ });
     const maximum = field(page, "Maximum Order Amount for Cash");
-    await clickLabel(pickup);
-    await button(page, "Save & Continue").click();
-    await expect(page.getByText(/at least one order type/)).toBeVisible();
-    await expect(pickup).toBeFocused();
-    await clickLabel(page.getByRole("checkbox", { name: /Dine-In/ }));
-    await expect(page.getByText(/at least one order type/)).toHaveCount(0);
+    await expect(pickup).toBeChecked();
+    await clickLabel(page.getByRole("radio", { name: /Dine-In/ }));
+    await expect(pickup).not.toBeChecked();
 
     await maximum.fill("lots");
     await button(page, "Save & Continue").click();
     await expect(maximum).toBeFocused();
-    await expectStep(page, 10);
+    await expectStep(page, 11);
     await clickLabel(page.getByRole("switch", { name: "Allow Cash Payments" }));
     await expect(maximum).toHaveCount(0);
     await button(page, "Save & Continue").click();
-    await expectStep(page, 11);
+    await expectStep(page, 12);
   });
 
   test("Connect with Stripe does not pretend to connect", async ({ page }) => {
     await button(page, "Connect with Stripe").click();
     await expect(page.getByText(/has not been connected/)).toBeVisible();
     await expect(page.getByText("Not Connected", { exact: true })).toBeVisible();
-    await expectStep(page, 10);
+    await expectStep(page, 11);
   });
 });
+
+test("the order taking app link comes as a QR code or by email", async ({ page }) => {
+  await open(page, APP);
+  await button(page, "Get App Link").click();
+  await expect(page.getByRole("img", { name: /QR code/ })).toBeVisible();
+  await button(page, "I want to use Email instead").click();
+  await expect(page.getByRole("heading", { name: "Email sent" })).toBeVisible();
+  await button(page, "Use the QR code instead").click();
+  await expect(page.getByRole("img", { name: /QR code/ })).toBeVisible();
+});
+
+test("alert call rings, and its phone number is optional but checked", async ({ page }) => {
+  await open(page, ALERT);
+  await button(page, "Play notification").click();
+  await button(page, "Play notification").click();
+  const phone = field(page, /ordering supervisor/);
+  await phone.fill("12345");
+  await button(page, "Next").click();
+  await expect(phone).toBeFocused();
+  await expectStep(page, 13);
+  await phone.fill("0400 000 000");
+  await button(page, "Next").click();
+  await expectStep(page, 14);
+  await goToStep(page, 13);
+  await expect(phone).toHaveValue("0400 000 000");
+});
+
+test.describe("official details", () => {
+  const TERMS = `${OFFICIAL}/terms`;
+  const PRIVACY = `${OFFICIAL}/privacy`;
+  const editor = (page: Page) => page.getByRole("textbox", { name: /terms & conditions|Privacy policy/ });
+  /** Pastes formatted text, as copying from a web page does. */
+  const paste = (target: Locator, html: string) =>
+    target.evaluate((element, data) => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData("text/html", data);
+      element.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
+    }, html);
+
+  test("details are checked, kept, and used in the terms", async ({ page }) => {
+    await open(page, OFFICIAL);
+    await button(page, "Next").click();
+    await expect(page.getByText(/^(Enter|Choose) your /)).toHaveCount(6);
+    await expect(field(page, "Restaurant Legal Entity Name")).toBeFocused();
+    await field(page, "Restaurant Legal Entity Name").fill("Diner & <b>Co</b>");
+    await field(page, "Company Legal Entity Address").fill("9 Edited Road");
+    await field(page, "City").fill("Fitzroy");
+    await field(page, "Phone").fill("+61 (0)400 000-000");
+    await field(page, "Zip code").fill("31");
+    const state = page.getByRole("combobox", { name: "State" });
+    await state.selectOption("Queensland");
+    await button(page, "Next").click();
+    await expect(page.getByText(/4-digit zip code/)).toBeVisible();
+    await field(page, "Zip code").fill("3182");
+
+    await page.getByRole("combobox", { name: "Country" }).selectOption("New Zealand");
+    await expect(state).toHaveValue("");
+    await state.selectOption("Otago");
+    await button(page, "Clear state").click();
+    await expect(state).toBeFocused();
+    await button(page, "Next").click();
+    await expect(page.getByText("Choose your state.")).toBeVisible();
+    await state.selectOption("Otago");
+
+    await button(page, "Additional info if required by local law").click();
+    await expect(field(page, "Company Registration Number")).toBeFocused();
+    await button(page, "Next").click();
+    await expect(page).toHaveURL(TERMS);
+    await expect(editor(page)).toContainText("Diner & <b>Co</b>");
+    await expect(editor(page)).toContainText(/Last Updated: \d\d\/\d\d\/\d{4}/);
+    await page.getByRole("link", { name: "Back to restaurant information" }).click();
+    await expect(field(page, "City")).toHaveValue("Fitzroy");
+  });
+
+  test("the editor formats, links, previews and is kept", async ({ page }) => {
+    await open(page, TERMS);
+    await editor(page).fill("Our terms");
+    await expect(button(page, "Add link")).toBeDisabled();
+    await editor(page).press("ControlOrMeta+a");
+    await button(page, "Bold").click();
+    await expect(button(page, "Bold")).toHaveAttribute("aria-pressed", "true");
+    await button(page, "Add link").click();
+    const address = field(page, "Link address");
+    await address.fill("javascript:alert(1)");
+    await address.press("Enter");
+    await expect(page.getByText(/Enter a web address/)).toBeVisible();
+    await address.fill("example.com");
+    await address.press("Enter");
+    await expect(editor(page).getByRole("link", { name: "Our terms" })).toHaveAttribute("href", "https://example.com");
+    await expect(editor(page).locator("b")).toHaveText("Our terms");
+
+    await button(page, "Preview").click();
+    const preview = page.getByRole("dialog", { name: /terms/ });
+    await expect(preview.getByRole("link", { name: "Our terms" })).toBeVisible();
+    await button(page, "Close").click();
+    await button(page, "Next").click();
+    await expect(page).toHaveURL(PRIVACY);
+    await page.getByRole("link", { name: "Back to terms & conditions" }).click();
+    await expect(editor(page)).toHaveText("Our terms");
+  });
+
+  test("pasted text keeps its formatting but nothing that runs", async ({ page }) => {
+    await open(page, TERMS);
+    await editor(page).fill("");
+    await editor(page).press("ControlOrMeta+a");
+    await paste(
+      editor(page),
+      `<h1 style="color:red">Rules</h1><p onclick="alert(1)">Be <strong>nice</strong><script>alert(1)</script><img src=x onerror=alert(1)></p><a href="javascript:alert(1)">bad</a> <a href="https://example.com" target="_blank">good</a>`,
+    );
+    await expect(editor(page)).toContainText("Be nice");
+    await expect(editor(page).getByText("nice", { exact: true })).toBeVisible();
+    await expect(editor(page).getByRole("link")).toHaveCount(1);
+    expect(await editor(page).innerHTML()).not.toMatch(/script|onerror|onclick|<img|alert/);
+  });
+
+  test("sample terms replace the text only after the disclaimer, and can be undone", async ({ page }) => {
+    await open(page, TERMS);
+    await editor(page).fill("");
+    await button(page, "Next").click();
+    await expect(page.getByText(/Write your general terms/)).toBeVisible();
+    await expect(page).toHaveURL(TERMS);
+    await editor(page).fill("Our terms");
+    await button(page, "Restaurant Sample Terms of Service").click();
+    await button(page, "Cancel").click();
+    await expect(editor(page)).toHaveText("Our terms");
+    await button(page, "Restaurant Sample Terms of Service").click();
+    await button(page, "Continue").click();
+    await expect(editor(page)).toContainText("These Terms and Conditions apply");
+    await button(page, "Undo").click();
+    await expect(editor(page)).toHaveText("Our terms");
+  });
+
+  test("privacy needs the publish box", async ({ page }) => {
+    await open(page, PRIVACY);
+    const publish = page.getByRole("checkbox", { name: /will be published/ });
+    await button(page, "Next").click();
+    await expect(publish).toBeFocused();
+    await publish.check();
+    const optOut = page.getByRole("radio", { name: /OPT-OUT/ });
+    await expect(page.getByRole("radio", { name: /OPT-IN/ })).toBeChecked();
+    await clickLabel(optOut);
+    await page.getByRole("checkbox", { name: /marketing/ }).uncheck();
+    await expect(optOut).toHaveCount(0);
+    await button(page, "Learn more").first().click();
+    await expect(page.getByText(/which cookies they accept/)).toBeVisible();
+    await button(page, "Next").click();
+    await expectStep(page, 16);
+  });
+
+  for (const path of [TERMS, PRIVACY]) {
+    test(`${path} fits a 320px screen`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 667 });
+      await open(page, path);
+      await expectNoOverflow(page, 320);
+    });
+  }
+});
+
+test("the Facebook screens lead to Smart links and Sales optimized website", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const next = page.getByRole("link", { name: "Next", exact: true });
+  await open(page, FACEBOOK);
+  await next.click();
+  await expect(page).toHaveURL(`${FACEBOOK}/edit-button`);
+  await next.click();
+  await expect(page).toHaveURL(`${FACEBOOK}/link`);
+  await page.getByRole("link", { name: "Back", exact: true }).click();
+  await expect(page).toHaveURL(`${FACEBOOK}/edit-button`);
+  await next.click();
+  await button(page, "Copy Menu link for Facebook").click();
+  await expect(page.getByRole("status").filter({ hasText: "Copied." })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await field(page, "Menu link").inputValue());
+  await next.click();
+  await expectStep(page, 17);
+  await button(page, "Copy Smart Table Reservation link").click();
+  await expect(page.getByRole("status").filter({ hasText: "Copied." })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("/res/");
+  await page.getByText("See benefits").click();
+  await expect(page.getByText(/One link works on every channel/)).toBeVisible();
+  await next.click();
+  await expectStep(page, 18);
+});
+
+test("a blocked copy selects the link instead", async ({ page }) => {
+  await open(page, LINKS);
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new Error("blocked"));
+  });
+  await button(page, "Copy Smart Menu Order link").click();
+  await expect(page.getByText(/browser blocked copying/)).toBeVisible();
+  expect(await page.evaluate(() => String(getSelection()))).toContain("/fb/");
+});
+
+test("sales website needs an answer", async ({ page }) => {
+  await open(page, SALES);
+  await button(page, "Next").click();
+  await expect(page.getByRole("radio", { name: "Yes" })).toBeFocused();
+  await expectStep(page, 18);
+  await clickLabel(page.getByRole("radio", { name: "No" }));
+  await button(page, "Next").click();
+  await expectStep(page, 19);
+});
+
+test("Shared mobile app leads through the review to Branded mobile app, the last step", async ({ page }) => {
+  const next = page.getByRole("link", { name: "Next", exact: true });
+  await open(page, SHARED);
+  await next.click();
+  await expect(page.getByRole("heading", { name: 'Restaurant "in review"' })).toBeVisible();
+  await next.click();
+  await expectStep(page, 21);
+  await button(page, "Next").click();
+  await expect(page.getByRole("radio", { name: "Yes" })).toBeFocused();
+  await clickLabel(page.getByRole("radio", { name: "Yes" }));
+  await button(page, "Next").click();
+  await expect(page.getByText(/Payments, isn't available/)).toBeVisible();
+});
+
+test.describe("legacy website", () => {
+  const STATUS = `${LEGACY}/status`;
+
+  test("No skips the email", async ({ page }) => {
+    await open(page, LEGACY);
+    await clickLabel(page.getByRole("radio", { name: "No" }));
+    await button(page, "Next").click();
+    await expectStep(page, 20);
+  });
+
+  test("Send opens a filled-in email, and the code can be copied", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await open(page, LEGACY);
+    await button(page, "Next").click();
+    await expect(page).toHaveURL(`${LEGACY}/email`);
+    await button(page, "Send").click();
+    const email = field(page, "Email:");
+    await expect(email).toBeFocused();
+    await expect(page.getByText("Enter your webmaster's email.")).toBeVisible();
+    await email.fill("web&bcc=x@test.example");
+    await field(page, "Webmaster name").fill("Sam");
+    // Keeps the test from opening a real email app.
+    await page.evaluate(() => {
+      HTMLAnchorElement.prototype.click = function () {
+        Object.assign(window, { opened: this.href });
+      };
+    });
+    await button(page, "Send").click();
+    await expect(page).toHaveURL(STATUS);
+    const opened = new URL(await page.evaluate(() => (window as unknown as { opened: string }).opened));
+    expect(opened.protocol).toBe("mailto:");
+    expect(decodeURIComponent(opened.pathname)).toBe("web&bcc=x@test.example");
+    expect([...opened.searchParams.keys()]).toEqual(["subject", "body"]);
+    expect(opened.searchParams.get("subject")).toBe("Add online ordering + table reservation to my site https://www.yourorderjet.com.au");
+    expect(opened.searchParams.get("body")).toMatch(/^Hello Sam,[^]*<a href=[^]*Thank you,$/);
+
+    await button(page, "HTML code").click();
+    await button(page, "Copy Button code").click();
+    await expect(page.getByRole("status").filter({ hasText: "Copied." })).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/<a [^]*\/fb\/[^]*<a [^]*\/res\//);
+    await button(page, "Close").click();
+    await page.getByRole("link", { name: "Add ordering to another website" }).click();
+    await expectStep(page, 19);
+    await page.goBack();
+    await page.getByRole("link", { name: "Next", exact: true }).click();
+    await expectStep(page, 20);
+  });
+});
+
+for (const path of [`${FACEBOOK}/edit-button`, `${FACEBOOK}/link`, `${LEGACY}/email`, `${LEGACY}/status`, `${SHARED}/review`]) {
+  test(`${path} fits a 320px screen`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 667 });
+    await open(page, path);
+    await expectNoOverflow(page, 320);
+  });
+}
 
 test.describe("menu item", () => {
   const listed = (page: Page) => page.getByRole("main").getByRole("listitem");
@@ -1220,7 +1541,7 @@ test.describe("menu item", () => {
     await page.getByLabel("Change photo").setInputFiles("public/cuisines/burger.jpg");
     await expect(page.getByRole("img", { name: "Dish preview" })).toHaveAttribute("src", /^blob:/);
     await save(page);
-    await expectStep(page, 11);
+    await expectStep(page, 14);
     await expect(listed(page)).toContainText("Smoky BBQ Beef Burger");
     await expect(listed(page)).toContainText("$20.00");
 
@@ -1252,7 +1573,7 @@ test.describe("menu item", () => {
       await input.fill(before);
     }
     await save(page);
-    await expectStep(page, 11);
+    await expectStep(page, 14);
   });
 
   test("toppings, options, groups and labels can be changed", async ({ page }) => {

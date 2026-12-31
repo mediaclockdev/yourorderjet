@@ -85,7 +85,7 @@ export default function PickupForm() {
 
       <div className="mt-auto pt-8">
         <div className="flex items-center justify-between gap-3 border-t border-line/50 pt-6">
-          <ButtonLink href="/setup/cuisine" variant="outline" className="inline-flex shrink-0 items-center gap-2 py-3 font-medium!">
+          <ButtonLink href="/setup/account-confirmation" variant="outline" className="inline-flex shrink-0 items-center gap-2 py-3 font-medium!">
             <Icon name="arrow-left" className="-my-0.5" />
             Back
           </ButtonLink>

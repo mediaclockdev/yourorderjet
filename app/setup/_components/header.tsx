@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { Icon } from "@/components/ui/icon";
 import { MenuButton } from "./menu";
 import { StorefrontPreview } from "./storefront-preview";
@@ -7,14 +8,9 @@ export function Header() {
     <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-line/50 bg-white px-4 max-[359px]:px-3 lg:px-6">
       <div className="flex items-center gap-3 max-[359px]:gap-2 lg:gap-4">
         <MenuButton />
-        <div className="flex items-center gap-3 max-[359px]:gap-2">
-          <span className="grid size-9 shrink-0 place-items-center rounded-2xl bg-brand shadow-xs">
-            <Icon name="logo-mark" width={20} height={28} />
-          </span>
-          <div className="whitespace-nowrap">
-            <p className="font-display text-base/6 font-bold tracking-[0.1px]">Your Order Jet</p>
-            <p className="font-mono text-xs/4 font-semibold tracking-[0.6px] text-brand">ADMIN PORTAL</p>
-          </div>
+        <div className="whitespace-nowrap">
+          <Image src="/your-order-jet-logo.png" alt="Your Order Jet" width={109} height={36} loading="eager" />
+          <p className="mt-0.5 font-mono text-xs/4 font-semibold tracking-[0.6px] text-brand">ADMIN PORTAL</p>
         </div>
         <div className="mx-1 h-6 w-px bg-line/50 max-lg:hidden" />
         <p className="flex items-center gap-2 rounded-2xl border border-line/40 bg-sand px-3 py-1.5 text-sm/[22px] font-medium whitespace-nowrap max-lg:hidden">

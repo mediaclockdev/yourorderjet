@@ -1,4 +1,4 @@
-import { type ComponentProps, useId } from "react";
+import { type ComponentProps, type ReactNode, useId } from "react";
 import { FieldError } from "./field-error";
 
 /** Pass as `pattern` to reject values that are only spaces. */
@@ -48,6 +48,7 @@ export function TextField({
   inputClassName = "",
   hideLabel = false,
   marked = false,
+  trailing,
   ...props
 }: Omit<ComponentProps<"input">, "id"> & {
   label: string;
@@ -57,6 +58,8 @@ export function TextField({
   hideLabel?: boolean;
   /** Shows a * after the label. Screen readers get `required` from the input instead. */
   marked?: boolean;
+  /** A control over the right end of the input. Position it yourself, and pad the input with `inputClassName`. */
+  trailing?: ReactNode;
 }) {
   const id = useId();
   const styles = fieldStyles[variant];
@@ -68,13 +71,16 @@ export function TextField({
         {label}
         {marked && <span aria-hidden className="text-brand"> *</span>}
       </label>
-      <input
-        id={id}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={hasErrorSlot ? `${id}-error` : undefined}
-        className={`${styles.input} ${inputClassName}`}
-        {...props}
-      />
+      <div className="relative">
+        <input
+          id={id}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={hasErrorSlot ? `${id}-error` : undefined}
+          className={`${styles.input} ${inputClassName}`}
+          {...props}
+        />
+        {trailing}
+      </div>
       {hasErrorSlot && (
         <FieldError id={`${id}-error`} className="text-sm/5 not-empty:mt-1.5">
           {error}

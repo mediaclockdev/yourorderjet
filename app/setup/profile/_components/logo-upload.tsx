@@ -1,6 +1,5 @@
 import Image from "next/image";
 import { FieldError } from "@/components/ui/field-error";
-import { Icon } from "@/components/ui/icon";
 import { useImagePreview } from "../../_components/use-image-preview";
 import { useStepState } from "../../use-step-state";
 
@@ -16,14 +15,12 @@ export function LogoUpload() {
     <>
       <div className="mt-5 flex items-center gap-4 rounded-2xl border border-line/40 bg-sand p-3">
         <div
-          className={`relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-3xl shadow-xs ${
-            url ? "bg-white" : "bg-brand"
-          }`}
+          className="relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-3xl bg-white shadow-xs"
         >
           {url ? (
             <Image src={url} alt="Logo preview" fill className="object-contain" />
           ) : (
-            <Icon name="logo-mark" width={26} height={36} />
+            <Image src="/logo-mark.png" alt="" width={48} height={48} />
           )}
         </div>
         <div className="md:max-w-[105px] text-xs/4 tracking-[0.2px]">

@@ -8,7 +8,8 @@ import { StepItem } from "./step-item";
 import { basics, groups, services } from "./steps";
 
 export function SetupSidebar() {
-  const segment = useSelectedLayoutSegment();
+  // Sign up shows this sidebar behind its form, where there is no step yet.
+  const segment = useSelectedLayoutSegment() ?? "profile";
   const section = groups.find((group) => group.items.some((step) => step.slug === segment)) ?? basics;
   const sectionIndex = groups.indexOf(section);
   const inBasics = section === basics;
@@ -18,12 +19,12 @@ export function SetupSidebar() {
   const progress = section.items[current].progress ?? 0;
   const isWebsite = segment === "website";
   // The design draws the opening screens of each section with bolder groups, and Payments listed.
-  const early = segment === "profile" || segment === "location" || segment === "pickup";
+  const early = ["profile", "location", "account-confirmation", "pickup"].includes(segment);
 
   // Toggles are remembered per route, so each screen starts with its own groups open.
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
 
-  const listsPayments = early || segment === "menu" || segment === "payment-methods";
+  const listsPayments = early || (folds && segment !== "taxation");
   const visibleGroups = (listsPayments ? groups : groups.slice(0, -1)).map((group, index) => {
     const key = `${segment}/${group.title}`;
     const open =

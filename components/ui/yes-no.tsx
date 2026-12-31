@@ -8,12 +8,15 @@ export function YesNo({
   name,
   value,
   onChange,
+  required,
   size = "sm",
   labels = ["Yes", "No"],
 }: {
   name: string;
-  value: boolean;
+  /** Leave undefined until it is answered. */
+  value?: boolean;
   onChange: (value: boolean) => void;
+  required?: boolean;
   size?: keyof typeof sizes;
   labels?: [string, string];
 }) {
@@ -29,6 +32,7 @@ export function YesNo({
           <input
             type="radio"
             name={name}
+            required={required}
             value={option ? "yes" : "no"}
             checked={value === option}
             onChange={() => onChange(option)}
